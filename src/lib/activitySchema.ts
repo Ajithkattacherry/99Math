@@ -1,4 +1,5 @@
 import type { ActivityTemplateId, Difficulty, Grade } from "../data/topics";
+import type { Topic } from "../data/topics";
 
 export const SUPPORTED_ACTIVITY_TEMPLATES: readonly ActivityTemplateId[] = [
   "array",
@@ -105,4 +106,31 @@ export function validateActivity(activity: Activity): string[] {
 
 export function validateActivities(activities: Activity[]): string[] {
   return activities.flatMap((activity) => validateActivity(activity));
+}
+
+export function validateBuiltTopic(topic: Topic): string[] {
+  const activity: Activity = {
+    id: topic.id,
+    grade: topic.grade,
+    domain: topic.domain,
+    title: topic.title,
+    objective: topic.objective,
+    standards: topic.standards,
+    template: topic.template,
+    difficulty: topic.difficulty,
+    status: topic.status,
+    lesson: {
+      intro: topic.intro,
+      hints: topic.hints ?? [],
+      workedExample: topic.workedExample,
+    },
+    settings: topic.settings,
+  };
+  return validateActivity(activity);
+}
+
+export function validateBuiltTopics(topics: Topic[]): string[] {
+  return topics
+    .filter((topic) => topic.status === "built")
+    .flatMap((topic) => validateBuiltTopic(topic));
 }

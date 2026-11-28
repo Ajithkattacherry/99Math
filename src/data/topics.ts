@@ -18,6 +18,9 @@ export type Difficulty = "review" | "on-level" | "stretch";
 
 export type TopicStatus = "built" | "coming-soon";
 
+import type { ActivitySettings } from "../lib/activitySchema";
+import type { Lesson } from "../lib/activitySchema";
+
 export interface Topic {
   id: string;
   grade: Grade;
@@ -30,6 +33,10 @@ export interface Topic {
   status: TopicStatus;
   intro: string;
   summary: string;
+  lesson?: Lesson;
+  settings?: ActivitySettings;
+  hints?: string[];
+  workedExample?: string;
 }
 
 export const TOPICS: Topic[] = [
@@ -46,6 +53,20 @@ export const TOPICS: Topic[] = [
     intro:
       "Ethan is arranging treasure tiles into equal groups. Help him see that multiplication is just a fast way to count equal groups.",
     summary: "Build arrays and use equal groups to find totals.",
+    lesson: {
+      intro:
+        "Ethan is arranging treasure tiles into equal groups. Help him see that multiplication is just a fast way to count equal groups.",
+      hints: [
+        "Look at the rows. Each row has the same number of tiles — count one row, then count the rows.",
+        "Counting by rows is the same as multiplying: rows × columns.",
+        "Here’s a worked example: 3 rows of 4 tiles. 3 × 4 = 12 tiles.",
+      ],
+      workedExample: "3 rows of 4 tiles = 12 tiles. You can also say it as 3 groups of 4.",
+    },
+    settings: {
+      maxGroups: 5,
+      maxGroupSize: 6,
+    },
   },
   {
     id: "g3-mult-sharing",
