@@ -179,7 +179,7 @@ export const TOPICS: Topic[] = [
     standards: ["NC.3.NF.1", "NC.3.NF.2", "NC.3.NF.3", "NC.3.NF.4"],
     template: "fraction",
     difficulty: "on-level",
-    status: "coming-soon",
+    status: "built",
     intro: "Eythen explores fractions with North Carolina area and number line models.",
     summary: "Fraction foundations via NC area and length models.",
     lesson: {
@@ -200,7 +200,7 @@ export const TOPICS: Topic[] = [
     standards: ["NC.3.MD.1", "NC.3.MD.2", "NC.3.MD.3"],
     template: "measurement",
     difficulty: "on-level",
-    status: "coming-soon",
+    status: "built",
     intro: "Eythen measures treasure time and custom amounts the North Carolina way.",
     summary: "Time and customary measurement per NC Grade 3.",
     lesson: {
@@ -221,7 +221,7 @@ export const TOPICS: Topic[] = [
     standards: ["NC.3.OA.1", "NC.3.OA.2", "NC.3.OA.3", "NC.3.OA.7", "NC.3.OA.8", "NC.3.OA.9"],
     template: "array",
     difficulty: "stretch",
-    status: "coming-soon",
+    status: "built",
     intro: "Eythen explores multiplication strategies the North Carolina way.",
     summary: "Operations deep dive with NC strategy expectations.",
     lesson: {
@@ -230,6 +230,10 @@ export const TOPICS: Topic[] = [
         "Use arrays, repeated addition, and the commutative property to explain products.",
       ],
       workedExample: "3 groups of 4 is the same total as 4 groups of 3.",
+    },
+    settings: {
+      maxGroups: 5,
+      maxGroupSize: 6,
     },
   },
   {
