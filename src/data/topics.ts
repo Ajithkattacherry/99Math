@@ -117,7 +117,7 @@ export const TOPICS: Topic[] = [
     standards: ["3.MD.A.1", "3.MD.C.5"],
     template: "measurement",
     difficulty: "on-level",
-    status: "coming-soon",
+    status: "built",
     intro: "Eythen plans a tiny garden and measures area with tiles.",
     summary: "Measure, estimate, and compare physical quantities.",
   },
