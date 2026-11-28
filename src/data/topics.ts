@@ -12,7 +12,8 @@ export type ActivityTemplateId =
   | "number-line"
   | "shape-sort"
   | "measurement"
-  | "numeric-entry";
+  | "numeric-entry"
+  | "fraction";
 
 export type Difficulty = "review" | "on-level" | "stretch";
 
@@ -101,9 +102,9 @@ export const TOPICS: Topic[] = [
     title: "Fraction Foundations",
     objective: "Place unit fractions on a number line and compare size.",
     standards: ["3.NF.A.1", "3.NF.A.2"],
-    template: "number-line",
+    template: "fraction",
     difficulty: "on-level",
-    status: "coming-soon",
+    status: "built",
     intro: "Eythen slices a treasure path into fair fraction pieces.",
     summary: "Build fraction sense with visual models.",
   },
@@ -132,6 +133,45 @@ export const TOPICS: Topic[] = [
     status: "coming-soon",
     intro: "Eythen sorts treasure shapes into the right family.",
     summary: "Sort shapes by their features.",
+  },
+  {
+    id: "g3-nc-fractions",
+    grade: 3,
+    domain: "Fractions (NC.3.NF)",
+    title: "NC Fraction Foundations",
+    objective: "Understand fractions as parts of a whole using NC area and length models.",
+    standards: ["NC.3.NF.1", "NC.3.NF.2", "NC.3.NF.3", "NC.3.NF.4"],
+    template: "fraction",
+    difficulty: "on-level",
+    status: "coming-soon",
+    intro: "Eythen explores fractions with North Carolina area and number line models.",
+    summary: "Fraction foundations via NC area and length models.",
+  },
+  {
+    id: "g3-nc-measurement",
+    grade: 3,
+    domain: "Measurement & Data (NC.3.MD)",
+    title: "NC Measurement Explorers",
+    objective: "Measure time and customary quantities in Grade 3 NC.",
+    standards: ["NC.3.MD.1", "NC.3.MD.2", "NC.3.MD.3"],
+    template: "measurement",
+    difficulty: "on-level",
+    status: "coming-soon",
+    intro: "Eythen measures treasure time and custom amounts the North Carolina way.",
+    summary: "Time and customary measurement per NC Grade 3.",
+  },
+  {
+    id: "g3-nc-operations",
+    grade: 3,
+    domain: "Operations & Algebraic Thinking (NC.3.OA)",
+    title: "NC Operations Deep Dive",
+    objective: "Multiply and divide within limits described by NC fluency expectations.",
+    standards: ["NC.3.OA.1", "NC.3.OA.2", "NC.3.OA.3", "NC.3.OA.7", "NC.3.OA.8", "NC.3.OA.9"],
+    template: "array",
+    difficulty: "stretch",
+    status: "coming-soon",
+    intro: "Eythen explores multiplication strategies the North Carolina way.",
+    summary: "Operations deep dive with NC strategy expectations.",
   },
   {
     id: "g4-operations",

@@ -7,6 +7,7 @@ export const SUPPORTED_ACTIVITY_TEMPLATES: readonly ActivityTemplateId[] = [
   "shape-sort",
   "measurement",
   "numeric-entry",
+  "fraction",
 ];
 
 export interface Lesson {
