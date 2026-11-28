@@ -78,7 +78,7 @@ export const TOPICS: Topic[] = [
     standards: ["3.OA.A.2", "3.OA.C.7"],
     template: "array",
     difficulty: "on-level",
-    status: "coming-soon",
+    status: "built",
     intro: "Eythen shares treasure with his friends. How many groups does each friend get?",
     summary: "Explore fair sharing and grouping.",
   },
