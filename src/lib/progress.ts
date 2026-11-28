@@ -12,6 +12,14 @@ export interface ActivityProgress {
   correctAnswers: number;
   completedAt: number | null;
   lastPlayedAt: number | null;
+  stars: number;
+  points: number;
+}
+
+export interface RoundReward {
+  stars: number;
+  points: number;
+  timeBonus: boolean;
 }
 
 export interface ProgressState {
@@ -29,6 +37,8 @@ const NOT_STARTED: ActivityProgress = {
   correctAnswers: 0,
   completedAt: null,
   lastPlayedAt: null,
+  stars: 0,
+  points: 0,
 };
 
 export function createEmptyProgress(): ProgressState {
@@ -114,12 +124,16 @@ export function recordChallengeProgress(
   };
 }
 
-export function completeActivityProgress(progress: ActivityProgress): ActivityProgress {
+export function completeActivityProgress(progress: ActivityProgress, reward?: RoundReward): ActivityProgress {
+  const stars = reward?.stars ?? progress.stars;
+  const points = reward ? progress.points + reward.points : progress.points;
   return {
     ...progress,
     status: "completed",
     completedAt: Date.now(),
     lastPlayedAt: Date.now(),
+    stars,
+    points,
   };
 }
 

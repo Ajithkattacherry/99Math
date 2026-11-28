@@ -81,6 +81,15 @@ export const TOPICS: Topic[] = [
     status: "built",
     intro: "Eythen shares treasure with his friends. How many groups does each friend get?",
     summary: "Explore fair sharing and grouping.",
+    lesson: {
+      intro: "Eythen shares treasure with his friends. How many groups does each friend get?",
+      hints: [
+        "Division asks how many equal groups fit into the whole.",
+        "Use the sharing visual to count groups of the shared amount.",
+        "Here’s a worked example: 6 treasure shared into groups of 2 gives 3 groups.",
+      ],
+      workedExample: "6 ÷ 2 = 3 groups.",
+    },
   },
   {
     id: "g3-place-value",
@@ -94,6 +103,15 @@ export const TOPICS: Topic[] = [
     status: "built",
     intro: "Eythen repairs a broken number machine using friendly base-ten blocks.",
     summary: "Reason about place value and operations.",
+    lesson: {
+      intro: "Eythen repairs a broken number machine using friendly base-ten blocks.",
+      hints: [
+        "Bundling means making a group of ten ones into a new unit, a ten.",
+        "Unbundling is the reverse: split a ten back into ten ones.",
+        "Here’s a worked example: 3 tens and 7 ones make the number 37.",
+      ],
+      workedExample: "3 tens and 7 ones = 37.",
+    },
   },
   {
     id: "g3-fractions",
@@ -107,6 +125,15 @@ export const TOPICS: Topic[] = [
     status: "built",
     intro: "Eythen slices a treasure path into fair fraction pieces.",
     summary: "Build fraction sense with visual models.",
+    lesson: {
+      intro: "Eythen slices a treasure path into fair fraction pieces.",
+      hints: [
+        "A fraction names how many equal parts of a whole we have.",
+        "The bottom number is the number of equal parts; the top number is how many are shaded.",
+        "Here’s a worked example: 1 out of 2 parts shaded is the fraction 1/2.",
+      ],
+      workedExample: "1/2 means one of two equal parts of the whole.",
+    },
   },
   {
     id: "g3-measurement",
@@ -120,6 +147,15 @@ export const TOPICS: Topic[] = [
     status: "built",
     intro: "Eythen plans a tiny garden and measures area with tiles.",
     summary: "Measure, estimate, and compare physical quantities.",
+    lesson: {
+      intro: "Eythen plans a tiny garden and measures area with tiles.",
+      hints: [
+        "Area is found by counting how many unit tiles cover a shape without gaps or overlaps.",
+        "Multiply the side lengths to find the area of a rectangle.",
+        "Here’s a worked example: 3 tiles by 4 tiles gives an area of 12 square tiles.",
+      ],
+      workedExample: "3 × 4 = 12 square units of area.",
+    },
   },
   {
     id: "g3-geometry",
@@ -146,6 +182,14 @@ export const TOPICS: Topic[] = [
     status: "coming-soon",
     intro: "Eythen explores fractions with North Carolina area and number line models.",
     summary: "Fraction foundations via NC area and length models.",
+    lesson: {
+      intro: "Eythen explores fractions with North Carolina area and number line models.",
+      hints: [
+        "A unit fraction is one of the equal parts of a whole.",
+        "Use the area model or the number line to show the fraction.",
+      ],
+      workedExample: "1/2 is one of two equal parts, shown with an area or number line model.",
+    },
   },
   {
     id: "g3-nc-measurement",
@@ -159,6 +203,14 @@ export const TOPICS: Topic[] = [
     status: "coming-soon",
     intro: "Eythen measures treasure time and custom amounts the North Carolina way.",
     summary: "Time and customary measurement per NC Grade 3.",
+    lesson: {
+      intro: "Eythen measures treasure time and custom amounts the North Carolina way.",
+      hints: [
+        "Measure length and capacity with customary units like inches, feet, or cups.",
+        "Area can be measured by counting unit tiles.",
+      ],
+      workedExample: "A garden area of 3 tiles by 4 tiles is 12 square tiles.",
+    },
   },
   {
     id: "g3-nc-operations",
@@ -172,6 +224,13 @@ export const TOPICS: Topic[] = [
     status: "coming-soon",
     intro: "Eythen explores multiplication strategies the North Carolina way.",
     summary: "Operations deep dive with NC strategy expectations.",
+    lesson: {
+      intro: "Eythen explores multiplication strategies the North Carolina way.",
+      hints: [
+        "Use arrays, repeated addition, and the commutative property to explain products.",
+      ],
+      workedExample: "3 groups of 4 is the same total as 4 groups of 3.",
+    },
   },
   {
     id: "g4-operations",

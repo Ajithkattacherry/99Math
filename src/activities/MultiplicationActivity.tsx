@@ -32,6 +32,7 @@ interface Feedback {
 }
 
 const MAX_HINT_STAGE: HintStage = 3;
+const ROUND_TIME_LIMIT_MS = 180_000;
 
 interface SessionStats {
   attempts: number;
@@ -54,6 +55,8 @@ export default function MultiplicationActivity({
   const [hintStage, setHintStage] = useState<HintStage>(1);
   const [attemptHintsUsed, setAttemptHintsUsed] = useState(0);
   const [session, setSession] = useState<SessionStats>({ attempts: 0, correctCount: 0, hintsUsed: 0 });
+  const [roundStartedAt, setRoundStartedAt] = useState<number | null>(null);
+  const [roundReward, setRoundReward] = useState<{ stars: number; points: number; timeBonus: boolean } | null>(null);
 
   const challenge: Challenge = challenges[Math.min(index, challenges.length - 1)];
   const isLastChallenge = index === challenges.length - 1;
@@ -66,6 +69,8 @@ export default function MultiplicationActivity({
     setHintStage(1);
     setAttemptHintsUsed(0);
     setSession({ attempts: 0, correctCount: 0, hintsUsed: 0 });
+    setRoundStartedAt(Date.now());
+    setRoundReward(null);
     onProgressUpdate(topic.id, (progress) => beginActivityProgress(progress));
   }
 
@@ -78,6 +83,7 @@ export default function MultiplicationActivity({
     setHintStage(1);
     setAttemptHintsUsed(0);
     setSession({ attempts: 0, correctCount: 0, hintsUsed: 0 });
+    setRoundReward(null);
   }
 
   function revealHint() {
@@ -104,7 +110,12 @@ export default function MultiplicationActivity({
 
   function goToNext() {
     if (isLastChallenge) {
-      onProgressUpdate(topic.id, (progress) => completeActivityProgress(progress));
+      const elapsedMs = Date.now() - (roundStartedAt ?? Date.now());
+      const timeBonus = elapsedMs <= ROUND_TIME_LIMIT_MS;
+      const stars = session.correctCount === challenges.length && session.hintsUsed === 0 ? 3 : 2;
+      const points = timeBonus ? 2 : 0;
+      setRoundReward({ stars, points, timeBonus });
+      onProgressUpdate(topic.id, (progress) => completeActivityProgress(progress, { stars, points, timeBonus }));
       setPhase("done");
       return;
     }
@@ -179,6 +190,9 @@ export default function MultiplicationActivity({
           </p>
           <p className="muted small">
             Attempts: {session.attempts} · Hints used: {session.hintsUsed}
+            {roundReward ? ` · Stars: ${roundReward.stars}` : ""}
+            {roundReward && roundReward.timeBonus ? " · Time bonus earned!" : ""}
+            {roundReward ? ` · Points: ${roundReward.points}` : ""}
           </p>
           <div className="row">
             <button type="button" className="button" onClick={handlePlayAgain}>
