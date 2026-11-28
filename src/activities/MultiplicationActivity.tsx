@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ReactElement } from "react";
+import AnswerInput from "../components/AnswerInput";
 import type { Topic } from "../data/topics";
 import type { ActivityProgress } from "../lib/progress";
 import {
@@ -219,25 +220,7 @@ export default function MultiplicationActivity({
         ) : null}
 
         {!feedback || !feedback.correct ? (
-          <div className="row">
-            <input
-              className="input"
-              inputMode="numeric"
-              autoComplete="off"
-              value={value}
-              onChange={(event) => setValue(event.target.value.replace(/[^0-9]/g, ""))}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  submitAnswer();
-                }
-              }}
-              placeholder="?"
-              aria-label="Your answer"
-            />
-            <button type="button" className="button" onClick={submitAnswer} disabled={value.trim().length === 0}>
-              Check
-            </button>
-          </div>
+          <AnswerInput value={value} onChange={setValue} onSubmit={submitAnswer} />
         ) : null}
 
         {feedback?.correct ? (
