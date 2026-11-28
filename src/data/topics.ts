@@ -91,7 +91,7 @@ export const TOPICS: Topic[] = [
     standards: ["3.NBT.A.1", "3.NBT.A.2"],
     template: "numeric-entry",
     difficulty: "on-level",
-    status: "coming-soon",
+    status: "built",
     intro: "Eythen repairs a broken number machine using friendly base-ten blocks.",
     summary: "Reason about place value and operations.",
   },

@@ -110,8 +110,8 @@ function generateChallenge(random: () => number, index: number): Challenge {
     return toChallenge(`ch-${index}`, "count", rows, columns, 0, 0);
   }
   if (pattern === 1) {
-    const groups = randomInt(random, 2, 4);
-    const groupSize = randomInt(random, 2, 6);
+    const groups = randomInt(random, 2, 6);
+    const groupSize = randomInt(random, 2, 10);
     return toChallenge(`ch-${index}`, "groups", 0, 0, groups, groupSize);
   }
   if (pattern === 2) {
