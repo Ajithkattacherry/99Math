@@ -1,9 +1,10 @@
 /**
  * Deterministic, bounded challenge generation for the array activity
- * (multiplication as arrays and equal groups).
+ * (multiplication as arrays and equal groups) and the upcoming sharing
+ * activity (division as equal distribution).
  */
 
-export type ChallengeKind = "count" | "groups";
+export type ChallengeKind = "count" | "groups" | "sharing";
 
 export interface Challenge {
   id: string;
@@ -17,6 +18,7 @@ export interface Challenge {
   columns?: number;
   groups?: number;
   groupSize?: number;
+  total?: number;
 }
 
 export const HINT_STAGES = [1, 2, 3] as const;
@@ -47,16 +49,21 @@ function toChallenge(
   columns: number,
   groups: number,
   groupSize: number,
+  total = 0,
 ): Challenge {
-  const answer = kind === "count" ? rows * columns : groups * groupSize;
+  const answer = kind === "count" ? rows * columns : kind === "groups" ? groups * groupSize : total / groupSize;
   const explanation =
     kind === "count"
       ? `There are ${rows} rows with ${columns} tiles each. Multiplication counts the tiles: ${rows} × ${columns} = ${answer} tiles.`
-      : `There are ${groups} equal groups with ${groupSize} tiles each. The total is groups times group size: ${groups} × ${groupSize} = ${answer} tiles.`;
+      : kind === "groups"
+        ? `There are ${groups} equal groups with ${groupSize} tiles each. The total is groups times group size: ${groups} × ${groupSize} = ${answer} tiles.`
+        : `Ethan has ${total} tiles and shares them into equal groups of ${groupSize}. Division asks how many groups: ${total} ÷ ${groupSize} = ${answer}.`;
   const prompt =
     kind === "count"
       ? "How many tiles are in this array?"
-      : `Ethan has ${groups} equal groups. Each group has ${groupSize} tiles. How many tiles is that in all?`;
+      : kind === "groups"
+        ? `Ethan has ${groups} equal groups. Each group has ${groupSize} tiles. How many tiles is that in all?`
+        : `Ethan has ${total} tiles. He puts them into equal groups of ${groupSize}. How many groups is that?`;
   return {
     id,
     kind,
@@ -66,19 +73,27 @@ function toChallenge(
     rows: kind === "count" ? rows : undefined,
     columns: kind === "count" ? columns : undefined,
     groups: kind === "groups" ? groups : undefined,
-    groupSize: kind === "groups" ? groupSize : undefined,
+    groupSize: kind === "groups" || kind === "sharing" ? groupSize : undefined,
+    total: kind === "sharing" ? total : undefined,
   };
 }
 
 function generateChallenge(random: () => number, index: number): Challenge {
-  if (index % 2 === 0) {
+  const pattern = index % 3;
+  if (pattern === 0) {
     const rows = randomInt(random, 2, 5);
     const columns = randomInt(random, 2, 5);
     return toChallenge(`ch-${index}`, "count", rows, columns, 0, 0);
   }
-  const groups = randomInt(random, 2, 4);
+  if (pattern === 1) {
+    const groups = randomInt(random, 2, 4);
+    const groupSize = randomInt(random, 2, 6);
+    return toChallenge(`ch-${index}`, "groups", 0, 0, groups, groupSize);
+  }
   const groupSize = randomInt(random, 2, 6);
-  return toChallenge(`ch-${index}`, "groups", 0, 0, groups, groupSize);
+  const groups = randomInt(random, 2, 5);
+  const total = groups * groupSize;
+  return toChallenge(`ch-${index}`, "sharing", 0, 0, groups, groupSize, total);
 }
 
 export function generateChallenges(seed: number, count = 8): Challenge[] {
@@ -104,20 +119,31 @@ export function getHint(challenge: Challenge, stage: HintStage): string {
     if (challenge.kind === "count") {
       return "Look at the rows. Each row has the same number of tiles — count one row, then count the rows.";
     }
-    return "Each group has the same number of tiles. Count the tiles in one group, then think about how many groups there are.";
+    if (challenge.kind === "groups") {
+      return "Each group has the same number of tiles. Count the tiles in one group, then think about how many groups there are.";
+    }
+    return `Ethan has ${challenge.total} tiles and wants equal groups of ${challenge.groupSize}. How many groups can he make?`;
   }
   if (stage === 2) {
     if (challenge.kind === "count") {
       return "Instead of counting tile by tile, try counting by rows or by columns — or use multiplication!";
     }
-    return "Multiply the number of tiles in one group by the number of groups. That’s the total.";
+    if (challenge.kind === "groups") {
+      return "Multiply the number of tiles in one group by the number of groups. That’s the total.";
+    }
+    return `Division asks: how many groups of ${challenge.groupSize} fit into ${challenge.total}?`;
   }
   if (challenge.kind === "count") {
     const rows = challenge.rows ?? 0;
     const columns = challenge.columns ?? 0;
     return `Here’s a worked example: ${rows} rows of ${columns} tiles. ${rows} × ${columns} = ${challenge.answer} tiles.`;
   }
-  const groups = challenge.groups ?? 0;
+  if (challenge.kind === "groups") {
+    const groups = challenge.groups ?? 0;
+    const groupSize = challenge.groupSize ?? 0;
+    return `Here’s a worked example: ${groups} groups of ${groupSize} tiles. ${groups} × ${groupSize} = ${challenge.answer} tiles.`;
+  }
+  const total = challenge.total ?? 0;
   const groupSize = challenge.groupSize ?? 0;
-  return `Here’s a worked example: ${groups} groups of ${groupSize} tiles. ${groups} × ${groupSize} = ${challenge.answer} tiles.`;
+  return `Here’s a worked example: ${total} divided by ${groupSize} equals ${challenge.answer}. Ethan makes ${challenge.answer} groups.`;
 }

@@ -115,7 +115,12 @@ export default function MultiplicationActivity({
     setAttemptHintsUsed(0);
   }
 
-  const visualRows = challenge.kind === "count" ? (challenge.rows ?? 0) : (challenge.groups ?? 0);
+  const visualRows =
+    challenge.kind === "count"
+      ? (challenge.rows ?? 0)
+      : challenge.kind === "groups"
+        ? (challenge.groups ?? 0)
+        : (challenge.answer ?? 0);
   const visualColumns = challenge.kind === "count" ? (challenge.columns ?? 0) : (challenge.groupSize ?? 0);
   const tiles: ReactElement[] = [];
   for (let row = 0; row < visualRows; row += 1) {
@@ -187,7 +192,9 @@ export default function MultiplicationActivity({
           aria-label={
             challenge.kind === "count"
               ? `Array model with ${visualRows} rows and ${visualColumns} tiles per row`
-              : `Equal groups model with ${visualRows} groups of ${visualColumns} tiles`
+              : challenge.kind === "groups"
+                ? `Equal groups model with ${visualRows} groups of ${visualColumns} tiles`
+                : `Sharing model with ${visualRows} groups of ${visualColumns} tiles`
           }
         >
           {tiles}
