@@ -1,5 +1,6 @@
 import type { ProgressState } from "../lib/progress";
 import { getProgress } from "../lib/progress";
+import { recommendNextTopic } from "../lib/recommend";
 import { TOPICS } from "../data/topics";
 import type { View } from "../lib/navigation";
 
@@ -18,6 +19,7 @@ export default function HomeScreen({ progress, onNavigate }: HomeScreenProps) {
         (b.state.lastPlayedAt ?? 0) - (a.state.lastPlayedAt ?? 0),
     );
   const continueTopic = candidates[0]?.topic;
+  const recommendedTopic = recommendNextTopic(progress);
 
   return (
     <>
@@ -31,6 +33,12 @@ export default function HomeScreen({ progress, onNavigate }: HomeScreenProps) {
           and earn a star.
         </p>
       </section>
+
+      {recommendedTopic ? (
+        <p className="muted small">
+          Recommended next: <strong>{recommendedTopic.title}</strong>
+        </p>
+      ) : null}
 
       <div className="home-actions">
         {continueTopic ? (
