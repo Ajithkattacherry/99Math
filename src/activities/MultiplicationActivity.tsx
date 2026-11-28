@@ -212,7 +212,8 @@ export default function MultiplicationActivity({
       <h2 id="activity-heading">{topic.title}</h2>
       <p className="muted">{topic.objective}</p>
       <div className="activity-stage">
-        <h3>{challenge.prompt}</h3>
+        <p className="story">{challenge.story}</p>
+        <h3>{challenge.question}</h3>
         <div
           className="array-grid"
           style={{ gridTemplateColumns: `repeat(${visualColumns}, 44px)` }}

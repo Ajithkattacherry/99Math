@@ -347,6 +347,13 @@ p {
   text-align: center;
 }
 
+.story {
+  font-size: 19px;
+  color: var(--ink-soft);
+  margin: 0 0 4px;
+  text-align: center;
+}
+
 .array-grid {
   display: inline-grid;
   gap: 8px;
