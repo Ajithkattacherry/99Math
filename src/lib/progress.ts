@@ -1,5 +1,5 @@
 /**
- * Versioned local progress storage for Ethan's Math Quest.
+ * Versioned local progress storage for Eythen's Math Quest.
  * Progress lives in browser localStorage; there is no backend in the first release.
  */
 
@@ -19,7 +19,7 @@ export interface ProgressState {
   activities: Record<string, ActivityProgress>;
 }
 
-const STORAGE_KEY = "ethan-math-quest:progress:v1";
+const STORAGE_KEY = "eythen-math-quest:progress:v1";
 const PROGRESS_VERSION = 1;
 
 const NOT_STARTED: ActivityProgress = {

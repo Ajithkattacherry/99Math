@@ -1,5 +1,5 @@
 /**
- * Curriculum catalog for Ethan's Math Quest.
+ * Curriculum catalog for Eythen's Math Quest.
  * Content follows the California Common Core Mathematics Grades 3-5 and the
  * 2023 California Mathematics Framework. Enrichment ("Curiosity Lab") is
  * deliberately separate from the standards-aligned Grades 3-5 curriculum.
@@ -51,11 +51,11 @@ export const TOPICS: Topic[] = [
     difficulty: "on-level",
     status: "built",
     intro:
-      "Ethan is arranging treasure tiles into equal groups. Help him see that multiplication is just a fast way to count equal groups.",
+      "Eythen is arranging treasure tiles into equal groups. Help him see that multiplication is just a fast way to count equal groups.",
     summary: "Build arrays and use equal groups to find totals.",
     lesson: {
       intro:
-        "Ethan is arranging treasure tiles into equal groups. Help him see that multiplication is just a fast way to count equal groups.",
+        "Eythen is arranging treasure tiles into equal groups. Help him see that multiplication is just a fast way to count equal groups.",
       hints: [
         "Look at the rows. Each row has the same number of tiles — count one row, then count the rows.",
         "Counting by rows is the same as multiplying: rows × columns.",
@@ -78,7 +78,7 @@ export const TOPICS: Topic[] = [
     template: "array",
     difficulty: "on-level",
     status: "coming-soon",
-    intro: "Ethan shares treasure with his friends. How many groups does each friend get?",
+    intro: "Eythen shares treasure with his friends. How many groups does each friend get?",
     summary: "Explore fair sharing and grouping.",
   },
   {
@@ -91,7 +91,7 @@ export const TOPICS: Topic[] = [
     template: "numeric-entry",
     difficulty: "on-level",
     status: "coming-soon",
-    intro: "Ethan repairs a broken number machine using friendly base-ten blocks.",
+    intro: "Eythen repairs a broken number machine using friendly base-ten blocks.",
     summary: "Reason about place value and operations.",
   },
   {
@@ -104,7 +104,7 @@ export const TOPICS: Topic[] = [
     template: "number-line",
     difficulty: "on-level",
     status: "coming-soon",
-    intro: "Ethan slices a treasure path into fair fraction pieces.",
+    intro: "Eythen slices a treasure path into fair fraction pieces.",
     summary: "Build fraction sense with visual models.",
   },
   {
@@ -117,7 +117,7 @@ export const TOPICS: Topic[] = [
     template: "measurement",
     difficulty: "on-level",
     status: "coming-soon",
-    intro: "Ethan plans a tiny garden and measures area with tiles.",
+    intro: "Eythen plans a tiny garden and measures area with tiles.",
     summary: "Measure, estimate, and compare physical quantities.",
   },
   {
@@ -130,7 +130,7 @@ export const TOPICS: Topic[] = [
     template: "shape-sort",
     difficulty: "on-level",
     status: "coming-soon",
-    intro: "Ethan sorts treasure shapes into the right family.",
+    intro: "Eythen sorts treasure shapes into the right family.",
     summary: "Sort shapes by their features.",
   },
   {
@@ -143,7 +143,7 @@ export const TOPICS: Topic[] = [
     template: "numeric-entry",
     difficulty: "on-level",
     status: "coming-soon",
-    intro: "Ethan's math adventure grows bigger numbers.",
+    intro: "Eythen's math adventure grows bigger numbers.",
     summary: "Extend multiplication and whole-number operations.",
   },
   {
@@ -156,7 +156,7 @@ export const TOPICS: Topic[] = [
     template: "number-line",
     difficulty: "stretch",
     status: "coming-soon",
-    intro: "Ethan's fraction garden blooms with equivalences.",
+    intro: "Eythen's fraction garden blooms with equivalences.",
     summary: "Bridge fractions and decimal notation.",
   },
   {
@@ -169,7 +169,7 @@ export const TOPICS: Topic[] = [
     template: "numeric-entry",
     difficulty: "stretch",
     status: "coming-soon",
-    intro: "Ethan's robot follows rule-based patterns.",
+    intro: "Eythen's robot follows rule-based patterns.",
     summary: "Explore patterns, expressions, and place value.",
   },
   {
@@ -182,7 +182,7 @@ export const TOPICS: Topic[] = [
     template: "measurement",
     difficulty: "stretch",
     status: "coming-soon",
-    intro: "Ethan's water tank overflows. Build the right tank!",
+    intro: "Eythen's water tank overflows. Build the right tank!",
     summary: "Reason about volume with concrete models.",
   },
   {

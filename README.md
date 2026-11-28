@@ -1,4 +1,4 @@
-# Ethan&apos;s Math Quest
+# Eythen&apos;s Math Quest
 
 A playful, browser-based math practice adventure for young learners, aligned to the
 **California Common Core Mathematics** Grades 3–5 and guided by the

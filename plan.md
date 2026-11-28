@@ -1,4 +1,4 @@
-# Ethan's Math Quest — Development Plan
+# Eythen's Math Quest — Development Plan
 
 **Purpose:** Turn the product requirements into a staged, reviewable GitHub-hosted application.  
 **Approach:** Build a small, complete learning loop first, then expand curriculum coverage through reusable activity templates and structured content.

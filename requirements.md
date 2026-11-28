@@ -1,22 +1,22 @@
-# Ethan's Math Quest — Product Requirements
+# Eythen's Math Quest — Product Requirements
 
 **Status:** Draft for project kickoff  
 **Audience:** Parent, designer, and implementation team  
-**Initial learner:** Ethan, currently in Grade 3  
+**Initial learner:** Eythen, currently in Grade 3  
 **Target:** A browser-based, child-friendly math practice game that can be hosted as a static site on GitHub Pages.
 
 ## 1. Product vision
 
-Build a playful math world where Ethan chooses a curriculum topic, explores a visual model, solves meaningful challenges, and sees progress over time. The experience should reward persistence, strategy, and understanding—not just speed or streaks.
+Build a playful math world where Eythen chooses a curriculum topic, explores a visual model, solves meaningful challenges, and sees progress over time. The experience should reward persistence, strategy, and understanding—not just speed or streaks.
 
-The curriculum menu is the product's backbone: each entry states its grade and topic, launches a focused interactive activity, and records mastery separately. A parent should be able to see what Ethan has practiced and where he may need another explanation.
+The curriculum menu is the product's backbone: each entry states its grade and topic, launches a focused interactive activity, and records mastery separately. A parent should be able to see what Eythen has practiced and where he may need another explanation.
 
 ## 2. Goals and non-goals
 
 ### Goals
 
 - Cover California Common Core math expectations for Grades 3, 4, and 5.
-- Start at Ethan's current level while allowing him to explore easier review or later-grade material.
+- Start at Eythen's current level while allowing him to explore easier review or later-grade material.
 - Teach through concrete visuals, guided hints, practice, and short game loops.
 - Make multiplication and division especially engaging, with geometry and all other grade domains represented.
 - Work well on a laptop, tablet, or phone with no account or server required for the first version.
@@ -36,7 +36,7 @@ The curriculum menu is the product's backbone: each entry states its grade and t
 
 **Parent/guardian:** Selects or recommends a grade/topic, checks practice history, and can reset local progress.
 
-**Typical session:** 5–15 minutes. Ethan chooses a topic, completes a short activity set, gets a concept explanation when needed, and earns a small cosmetic or map reward. A session can stop without losing locally saved progress.
+**Typical session:** 5–15 minutes. Eythen chooses a topic, completes a short activity set, gets a concept explanation when needed, and earns a small cosmetic or map reward. A session can stop without losing locally saved progress.
 
 ## 4. Curriculum menu and scope
 
@@ -82,7 +82,7 @@ Each topic should support a repeatable loop:
 
 1. **Choose:** Curriculum menu shows grade, topic, a one-sentence goal, and progress state.
 2. **See:** A short visual introduction models the idea with manipulable objects or a diagram.
-3. **Try:** Ethan solves a problem by clicking, dragging, drawing, selecting, or entering a number as appropriate.
+3. **Try:** Eythen solves a problem by clicking, dragging, drawing, selecting, or entering a number as appropriate.
 4. **Understand:** Feedback says what worked or gives a useful next hint; wrong answers are treated as information, not failure.
 5. **Practice:** A brief set varies numbers, representations, and context while staying within the topic's intended difficulty.
 6. **Celebrate:** Award stars, map progress, or cosmetic items for completion, persistence, and explanation—not speed alone.
@@ -138,7 +138,7 @@ Each topic should support a repeatable loop:
 
 The first usable release is acceptable when:
 
-- Ethan can open the hosted site, choose a grade/topic, and launch each P0 topic activity without creating an account.
+- Eythen can open the hosted site, choose a grade/topic, and launch each P0 topic activity without creating an account.
 - Each P0 activity demonstrates the math with a visual or manipulable model, gives feedback and hints, supports retry, and ends with a summary.
 - Refreshing or reopening the site preserves local progress, and the parent can reset it.
 - Curriculum entries clearly distinguish Grade 3–5 standards-aligned topics from enrichment.

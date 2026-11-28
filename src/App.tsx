@@ -44,7 +44,7 @@ export default function App() {
             M
           </div>
           <div>
-            <div className="brand-name">Ethan&apos;s Math Quest</div>
+            <div className="brand-name">Eythen&apos;s Math Quest</div>
             <div className="brand-tag">California math adventure</div>
           </div>
         </div>

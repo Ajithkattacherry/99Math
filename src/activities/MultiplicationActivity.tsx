@@ -121,13 +121,26 @@ export default function MultiplicationActivity({
       ? (challenge.rows ?? 0)
       : challenge.kind === "groups"
         ? (challenge.groups ?? 0)
-        : (challenge.answer ?? 0);
-  const visualColumns = challenge.kind === "count" ? (challenge.columns ?? 0) : (challenge.groupSize ?? 0);
+        : challenge.kind === "fraction"
+          ? 1
+          : (challenge.answer ?? 0);
+  const visualColumns =
+    challenge.kind === "count"
+      ? (challenge.columns ?? 0)
+      : challenge.kind === "fraction"
+        ? (challenge.fraction?.denominator ?? 0)
+        : (challenge.groupSize ?? 0);
+  const shadedCount = challenge.kind === "fraction" ? (challenge.fraction?.numerator ?? 0) : 0;
   const tiles: ReactElement[] = [];
   for (let row = 0; row < visualRows; row += 1) {
     for (let column = 0; column < visualColumns; column += 1) {
+      const shaded = challenge.kind === "fraction" && column < shadedCount;
       tiles.push(
-        <div key={`${row}-${column}`} className="array-tile" aria-hidden="true" />,
+        <div
+          key={`${row}-${column}`}
+          className={shaded ? "array-tile filled" : "array-tile"}
+          aria-hidden="true"
+        />,
       );
     }
   }
@@ -195,7 +208,9 @@ export default function MultiplicationActivity({
               ? `Array model with ${visualRows} rows and ${visualColumns} tiles per row`
               : challenge.kind === "groups"
                 ? `Equal groups model with ${visualRows} groups of ${visualColumns} tiles`
-                : `Sharing model with ${visualRows} groups of ${visualColumns} tiles`
+                : challenge.kind === "fraction"
+                  ? `Fraction model with ${visualColumns} equal parts and ${shadedCount} shaded`
+                  : `Sharing model with ${visualRows} groups of ${visualColumns} tiles`
           }
         >
           {tiles}

@@ -27,7 +27,7 @@ export default function HomeScreen({ progress, onNavigate }: HomeScreenProps) {
         <span className="emoji" aria-hidden="true">
           🧩
         </span>
-        <h1>Hi Ethan!</h1>
+        <h1>Hi Eythen!</h1>
         <p>
           Ready for today&apos;s math adventure? Pick a topic, solve some challenges,
           and earn a star.
