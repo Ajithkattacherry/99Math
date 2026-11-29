@@ -7,14 +7,16 @@ import ProgressScreen from "./screens/ProgressScreen";
 import type { View } from "./lib/navigation";
 import type { ProgressState } from "./lib/progress";
 import { loadProgress, resetProgress, saveProgress } from "./lib/progress";
+import { useCloudProgress } from "./lib/useCloudProgress";
 
 export default function App() {
   const [view, setView] = useState<View>({ name: "city" });
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
+  const cloudSync = useCloudProgress(progress, setProgress);
 
   useEffect(() => {
-    saveProgress(progress);
-  }, [progress]);
+    saveProgress(progress, cloudSync.userId ?? undefined);
+  }, [cloudSync.userId, progress]);
 
   const updateProgress = (updater: (current: ProgressState) => ProgressState) => {
     setProgress(updater);
@@ -28,10 +30,12 @@ export default function App() {
   const handleReset = () => {
     if (
       window.confirm(
-        "Reset all local progress, web points, and the hero profile on this device?",
+        cloudSync.email
+          ? "Reset this family account's progress, web points, and hero profile? Other devices will clear their saved progress the next time they sync."
+          : "Reset all local progress, web points, and the hero profile on this device?",
       )
     ) {
-      setProgress(resetProgress());
+      setProgress(resetProgress(progress, Boolean(cloudSync.email)));
       setView({ name: "city" });
     }
   };
@@ -112,6 +116,7 @@ export default function App() {
             progress={progress}
             onReset={handleReset}
             onNavigate={navigate}
+            cloudSync={cloudSync}
           />
         )}
 

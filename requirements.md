@@ -1,6 +1,6 @@
 # Eythen's Spider-Man Math Quest — Product Requirements
 
-**Status:** Phase 1 implemented locally; cross-device sync is in progress
+**Status:** Phase 1 implemented locally; sync code is in place, with Supabase setup and two-device verification pending
 **Audience:** Parent, designer, and implementation team
 **Learner:** Eythen, Grade 3
 **Target:** A tablet-first, browser-based math adventure hosted as a static site on
@@ -35,7 +35,7 @@ where Eythen practiced and where another explanation may help.
 
 - Grades 4–5, enrichment, or a full standards browser in Phase 1.
 - Timers, countdowns, speed bonuses, lives, or public rankings.
-- Accounts, cloud sync, social features, chat, or advertising.
+- Social features, chat, or advertising.
 - A replacement for classroom instruction or a formal assessment product.
 - Collecting personally identifying information or sending answers to a server.
 
@@ -145,7 +145,8 @@ Each mission follows a repeatable loop:
 - 3D suit viewer: one glTF model per suit, loaded with Three.js, with drag to spin
   and pinch/scroll to zoom. Locked suits stay dark silhouettes.
 - Multiple local profiles and a team view.
-- Parent approval and a COPPA-aware plan before any cloud feature.
+- A privacy and COPPA-aware review before adding child accounts, classroom
+  features, or cloud data beyond the parent-controlled progress sync.
 - Weekly Saturday challenge that celebrates effort, not rank.
 - Installable PWA and progress export/import as a file.
 
@@ -158,9 +159,10 @@ Each mission follows a repeatable loop:
   vocabulary.
 - **Motion:** Animations reinforce the math model, stay brief, and respect
   reduced-motion preferences.
-- **Privacy:** No personally identifying information is required. Do not collect
-  analytics or send answers to a server. Explain that progress is stored in that
-  browser/device and can be reset.
+- **Privacy:** Local play requires no email, collects no analytics, and sends no
+  answers to a server. Optional cross-device sync uses a parent/guardian account;
+  the child does not enter an email or password. Explain which progress data is
+  synced and provide a parent reset.
 - **Reliability:** The app works without a network connection after static assets load.
 - **Performance:** Keep first load light; avoid large third-party runtimes or
   tracking scripts.

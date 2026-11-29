@@ -1,9 +1,10 @@
 /**
- * Versioned local progress for the Spider-Man City revamp.
+ * Player progress with a local cache and mergeable per-device snapshots.
  *
- * Progress is player-scoped from the start (even though Phase 1 has one local
- * player) so teams and additional profiles can be added later without a
- * storage rewrite. No backend and no student data leave the browser.
+ * Version 3 adds per-device counters and an idempotent reward ledger so
+ * snapshots from a phone and tablet can be merged without losing attempts or
+ * awarding the same effort reward twice. Version 2 browser data is migrated on
+ * load.
  */
 
 import type { StrategyId } from "./strategies";
@@ -12,11 +13,16 @@ import { WEB_POINTS } from "./rewards";
 
 export type MissionStatus = "not-started" | "in-progress" | "completed";
 
-export interface MissionProgress {
-  status: MissionStatus;
+export interface MissionCounters {
   attempts: number;
   correct: number;
   hintsUsed: number;
+}
+
+export interface MissionProgress extends MissionCounters {
+  status: MissionStatus;
+  /** Cumulative counters keyed by browser installation, for conflict-safe merges. */
+  countersByDevice: Record<string, MissionCounters>;
   /** Unique strategy ids tried in this mission. */
   strategiesTried: StrategyId[];
   /** Unique challenge ids that have been explained. */
@@ -33,20 +39,101 @@ export interface PlayerProfile {
   nickname: string;
   suit: SuitId;
   createdAt: number;
+  updatedAt: number;
 }
 
 export interface ProgressState {
-  version: 2;
+  version: 3;
   profile: PlayerProfile;
+  /** Points earned before the version-3 reward ledger was introduced. */
+  basePoints: number;
+  /** Unique effort award id -> points. Merging this map deduplicates awards. */
+  rewardLedger: Record<string, number>;
   webPoints: number;
-  /** Reserved for Saturday challenges; the weekly suit unlocks at 1. */
   weeklyChallengeCompletions: number;
+  weeklyChallengeIds: string[];
   missions: Record<string, MissionProgress>;
+  /** A global reset marker; stale device snapshots from before it are ignored. */
+  resetAt: number;
+  updatedAt: number;
 }
 
-const STORAGE_KEY = "eythen-spider-quest:progress:v2";
-const PROGRESS_VERSION = 2;
+const STORAGE_KEY = "eythen-spider-quest:progress:v3";
+const LEGACY_STORAGE_KEY = "eythen-spider-quest:progress:v2";
+const DEVICE_ID_KEY = "eythen-spider-quest:device:v1";
+const ACCOUNT_STORAGE_PREFIX = "eythen-spider-quest:progress:v3:account:";
+const ACTIVE_ACCOUNT_KEY = "eythen-spider-quest:progress:v3:active-account";
+const PROGRESS_VERSION = 3;
 const DEFAULT_NICKNAME = "Eythen";
+
+function numberOrZero(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function nonNegativeNumber(value: unknown): number {
+  return Math.max(0, numberOrZero(value));
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+function uniqueSortedStrings(value: unknown): string[] {
+  return [...new Set(stringArray(value))].sort();
+}
+
+function objectRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+export function getLocalDeviceId(): string {
+  try {
+    const saved = window.localStorage.getItem(DEVICE_ID_KEY);
+    if (saved) {
+      return saved;
+    }
+    const generated = window.crypto?.randomUUID?.() ??
+      `device-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    window.localStorage.setItem(DEVICE_ID_KEY, generated);
+    return generated;
+  } catch {
+    return "temporary-device";
+  }
+}
+
+function emptyCounters(): MissionCounters {
+  return { attempts: 0, correct: 0, hintsUsed: 0 };
+}
+
+function normalizeCounterMap(value: unknown): Record<string, MissionCounters> {
+  const result: Record<string, MissionCounters> = {};
+  for (const [deviceId, rawCounters] of Object.entries(objectRecord(value)).sort(([a], [b]) => a.localeCompare(b))) {
+    const counters = objectRecord(rawCounters);
+    result[deviceId] = {
+      attempts: nonNegativeNumber(counters.attempts),
+      correct: nonNegativeNumber(counters.correct),
+      hintsUsed: nonNegativeNumber(counters.hintsUsed),
+    };
+  }
+  return result;
+}
+
+function totalsFromCounters(
+  countersByDevice: Record<string, MissionCounters>,
+): MissionCounters {
+  return Object.values(countersByDevice).reduce(
+    (total, counters) => ({
+      attempts: total.attempts + counters.attempts,
+      correct: total.correct + counters.correct,
+      hintsUsed: total.hintsUsed + counters.hintsUsed,
+    }),
+    emptyCounters(),
+  );
+}
 
 function emptyMission(): MissionProgress {
   return {
@@ -54,6 +141,7 @@ function emptyMission(): MissionProgress {
     attempts: 0,
     correct: 0,
     hintsUsed: 0,
+    countersByDevice: {},
     strategiesTried: [],
     explainedChallenges: [],
     mistakeChallenges: [],
@@ -63,116 +151,197 @@ function emptyMission(): MissionProgress {
   };
 }
 
-function defaultProfile(): PlayerProfile {
-  return {
-    nickname: DEFAULT_NICKNAME,
-    suit: "classic",
-    createdAt: Date.now(),
-  };
-}
-
-export function createEmptyProgress(): ProgressState {
-  return {
-    version: PROGRESS_VERSION,
-    profile: defaultProfile(),
-    webPoints: 0,
-    weeklyChallengeCompletions: 0,
-    missions: {},
-  };
-}
-
-function numberOrZero(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
-function stringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-}
-
-function normalizeMission(value: unknown): MissionProgress {
-  if (value === null || typeof value !== "object") {
-    return emptyMission();
-  }
-  const record = value as Partial<MissionProgress>;
+function normalizeMission(value: unknown, deviceId: string): MissionProgress {
+  const record = objectRecord(value);
   const status: MissionStatus =
-    record.status === "completed" || record.status === "in-progress" ? record.status : "not-started";
+    record.status === "completed" || record.status === "in-progress"
+      ? record.status
+      : "not-started";
+  const countersByDevice = normalizeCounterMap(record.countersByDevice);
+
+  // A v2 mission only stored totals. Attribute those totals to this browser so
+  // later merges can add work from a different browser without double-counting.
+  if (Object.keys(countersByDevice).length === 0) {
+    const legacyCounters = {
+      attempts: nonNegativeNumber(record.attempts),
+      correct: nonNegativeNumber(record.correct),
+      hintsUsed: nonNegativeNumber(record.hintsUsed),
+    };
+    if (Object.values(legacyCounters).some((count) => count > 0)) {
+      countersByDevice[deviceId] = legacyCounters;
+    }
+  }
+  const totals = totalsFromCounters(countersByDevice);
+
   return {
     status,
-    attempts: numberOrZero(record.attempts),
-    correct: numberOrZero(record.correct),
-    hintsUsed: numberOrZero(record.hintsUsed),
-    strategiesTried: stringArray(record.strategiesTried) as StrategyId[],
-    explainedChallenges: stringArray(record.explainedChallenges),
-    mistakeChallenges: stringArray(record.mistakeChallenges),
-    completedChallenges: stringArray(record.completedChallenges),
+    ...totals,
+    countersByDevice,
+    strategiesTried: uniqueSortedStrings(record.strategiesTried) as StrategyId[],
+    explainedChallenges: uniqueSortedStrings(record.explainedChallenges),
+    mistakeChallenges: uniqueSortedStrings(record.mistakeChallenges),
+    completedChallenges: uniqueSortedStrings(record.completedChallenges),
     lastPlayedAt: typeof record.lastPlayedAt === "number" ? record.lastPlayedAt : null,
     completedAt: typeof record.completedAt === "number" ? record.completedAt : null,
   };
 }
 
+function defaultProfile(): PlayerProfile {
+  const now = Date.now();
+  return {
+    nickname: DEFAULT_NICKNAME,
+    suit: "classic",
+    createdAt: now,
+    updatedAt: 0,
+  };
+}
+
 function normalizeProfile(value: unknown): PlayerProfile {
-  if (value === null || typeof value !== "object") {
-    return defaultProfile();
-  }
-  const record = value as Partial<PlayerProfile>;
-  // The old point-based "stealth" suit was replaced by the Black Suit, which
-  // now unlocks by finishing the Web Warehouse. Fall back safely to classic.
-  const suit: SuitId =
+  const record = objectRecord(value);
+  const validSuit =
     record.suit === "black" ||
     record.suit === "iron" ||
     record.suit === "classic" ||
     record.suit === "miles" ||
     record.suit === "future-foundation" ||
     record.suit === "golden" ||
-    record.suit === "weekly"
-      ? record.suit
-      : "classic";
+    record.suit === "weekly";
+  const createdAt = numberOrZero(record.createdAt) || Date.now();
   return {
-    nickname: typeof record.nickname === "string" && record.nickname.trim() ? record.nickname.trim() : DEFAULT_NICKNAME,
-    suit,
-    createdAt: typeof record.createdAt === "number" ? record.createdAt : Date.now(),
+    nickname:
+      typeof record.nickname === "string" && record.nickname.trim()
+        ? record.nickname.trim()
+        : DEFAULT_NICKNAME,
+    suit: validSuit ? record.suit as SuitId : "classic",
+    createdAt,
+    updatedAt:
+      typeof record.updatedAt === "number" && Number.isFinite(record.updatedAt)
+        ? Math.max(0, record.updatedAt)
+        : createdAt,
+  };
+}
+
+function normalizeRewardLedger(value: unknown): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const [awardId, points] of Object.entries(objectRecord(value)).sort(([a], [b]) => a.localeCompare(b))) {
+    result[awardId] = nonNegativeNumber(points);
+  }
+  return result;
+}
+
+function pointTotal(basePoints: number, ledger: Record<string, number>): number {
+  return basePoints + Object.values(ledger).reduce((total, points) => total + points, 0);
+}
+
+export function normalizeProgressState(
+  value: unknown,
+  fallbackDeviceId = getLocalDeviceId(),
+): ProgressState {
+  const record = objectRecord(value);
+  const isCurrentVersion = record.version === PROGRESS_VERSION;
+  const profile = normalizeProfile(record.profile);
+  const missions: Record<string, MissionProgress> = {};
+  for (const [missionId, mission] of Object.entries(objectRecord(record.missions))) {
+    missions[missionId] = normalizeMission(mission, fallbackDeviceId);
+  }
+
+  const rewardLedger = normalizeRewardLedger(record.rewardLedger);
+  const basePoints = isCurrentVersion
+    ? nonNegativeNumber(record.basePoints ?? (numberOrZero(record.webPoints) - Object.values(rewardLedger).reduce((sum, points) => sum + points, 0)))
+    : nonNegativeNumber(record.webPoints);
+  const weeklyChallengeIds = uniqueSortedStrings(record.weeklyChallengeIds);
+  if (weeklyChallengeIds.length === 0) {
+    const legacyCompletions = nonNegativeNumber(record.weeklyChallengeCompletions);
+    for (let index = 0; index < legacyCompletions; index += 1) {
+      weeklyChallengeIds.push(`legacy:${fallbackDeviceId}:${index}`);
+    }
+  }
+
+  return {
+    version: PROGRESS_VERSION,
+    profile,
+    basePoints,
+    rewardLedger,
+    webPoints: pointTotal(basePoints, rewardLedger),
+    weeklyChallengeCompletions: weeklyChallengeIds.length,
+    weeklyChallengeIds,
+    missions,
+    resetAt: nonNegativeNumber(record.resetAt),
+    updatedAt: numberOrZero(record.updatedAt) || profile.updatedAt,
+  };
+}
+
+export function createEmptyProgress(): ProgressState {
+  const now = Date.now();
+  return {
+    version: PROGRESS_VERSION,
+    profile: defaultProfile(),
+    basePoints: 0,
+    rewardLedger: {},
+    webPoints: 0,
+    weeklyChallengeCompletions: 0,
+    weeklyChallengeIds: [],
+    missions: {},
+    resetAt: 0,
+    updatedAt: now,
   };
 }
 
 export function loadProgress(): ProgressState {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return createEmptyProgress();
+    const currentRaw = window.localStorage.getItem(STORAGE_KEY);
+    if (currentRaw) {
+      return normalizeProgressState(JSON.parse(currentRaw));
     }
-    const parsed = JSON.parse(raw) as Partial<ProgressState> | null;
-    if (parsed === null || typeof parsed !== "object" || parsed.version !== PROGRESS_VERSION) {
-      return createEmptyProgress();
+    const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacyRaw) {
+      return normalizeProgressState(JSON.parse(legacyRaw));
     }
-    const missions: Record<string, MissionProgress> = {};
-    if (parsed.missions !== null && typeof parsed.missions === "object") {
-      for (const [id, value] of Object.entries(parsed.missions)) {
-        missions[id] = normalizeMission(value);
-      }
-    }
-    return {
-      version: PROGRESS_VERSION,
-      profile: normalizeProfile(parsed.profile),
-      webPoints: numberOrZero(parsed.webPoints),
-      weeklyChallengeCompletions: numberOrZero(parsed.weeklyChallengeCompletions),
-      missions,
-    };
+    return createEmptyProgress();
   } catch {
     // Corrupt or unavailable storage -> start fresh rather than crash.
     return createEmptyProgress();
   }
 }
 
-export function saveProgress(state: ProgressState): void {
+export function loadProgressForUser(userId: string): ProgressState | null {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const raw = window.localStorage.getItem(`${ACCOUNT_STORAGE_PREFIX}${userId}`);
+    return raw ? normalizeProgressState(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function activeProgressUser(): string | null {
+  try {
+    return window.localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveProgress(state: ProgressState, userId?: string): void {
+  try {
+    const serialized = JSON.stringify(state);
+    window.localStorage.setItem(STORAGE_KEY, serialized);
+    if (userId) {
+      window.localStorage.setItem(`${ACCOUNT_STORAGE_PREFIX}${userId}`, serialized);
+      window.localStorage.setItem(ACTIVE_ACCOUNT_KEY, userId);
+    }
   } catch {
     // Storage may be unavailable (private mode, quota); progress just won't persist.
   }
 }
 
-export function resetProgress(): ProgressState {
+export function resetProgress(
+  previous?: ProgressState,
+  clearSyncedAccount = false,
+): ProgressState {
   const empty = createEmptyProgress();
+  empty.resetAt = clearSyncedAccount
+    ? Math.max(Date.now(), (previous?.resetAt ?? 0) + 1)
+    : previous?.resetAt ?? 0;
   saveProgress(empty);
   return empty;
 }
@@ -193,16 +362,43 @@ function withMission(
   }
   return {
     ...state,
+    updatedAt: Date.now(),
     missions: { ...state.missions, [missionId]: next },
   };
 }
 
-function addPoints(state: ProgressState, points: number): ProgressState {
-  return points === 0 ? state : { ...state, webPoints: state.webPoints + points };
+function addPoints(state: ProgressState, awardId: string, points: number): ProgressState {
+  if (state.rewardLedger[awardId] !== undefined) {
+    return state;
+  }
+  const rewardLedger = { ...state.rewardLedger, [awardId]: points };
+  return {
+    ...state,
+    rewardLedger,
+    webPoints: pointTotal(state.basePoints, rewardLedger),
+    updatedAt: Date.now(),
+  };
 }
 
 function uniqueAppend<T>(items: T[], item: T): T[] {
   return items.includes(item) ? items : [...items, item];
+}
+
+function updateMissionCounters(
+  mission: MissionProgress,
+  updates: Partial<MissionCounters>,
+): MissionProgress {
+  const deviceId = getLocalDeviceId();
+  const current = mission.countersByDevice[deviceId] ?? emptyCounters();
+  const nextCounters = { ...current };
+  for (const key of ["attempts", "correct", "hintsUsed"] as const) {
+    nextCounters[key] += updates[key] ?? 0;
+  }
+  const countersByDevice = {
+    ...mission.countersByDevice,
+    [deviceId]: nextCounters,
+  };
+  return { ...mission, ...totalsFromCounters(countersByDevice), countersByDevice };
 }
 
 export function beginMission(state: ProgressState, missionId: string): ProgressState {
@@ -219,10 +415,11 @@ export function recordAttempt(
   result: { correct: boolean; challengeId: string },
 ): ProgressState {
   return withMission(state, missionId, (mission) => ({
-    ...mission,
+    ...updateMissionCounters(mission, {
+      attempts: 1,
+      correct: result.correct ? 1 : 0,
+    }),
     status: mission.status === "completed" ? "completed" : "in-progress",
-    attempts: mission.attempts + 1,
-    correct: mission.correct + (result.correct ? 1 : 0),
     completedChallenges: result.correct
       ? uniqueAppend(mission.completedChallenges, result.challengeId)
       : mission.completedChallenges,
@@ -232,8 +429,7 @@ export function recordAttempt(
 
 export function recordHint(state: ProgressState, missionId: string): ProgressState {
   return withMission(state, missionId, (mission) => ({
-    ...mission,
-    hintsUsed: mission.hintsUsed + 1,
+    ...updateMissionCounters(mission, { hintsUsed: 1 }),
     lastPlayedAt: Date.now(),
   }));
 }
@@ -252,7 +448,7 @@ export function recordStrategy(
     strategiesTried: [...current.strategiesTried, strategyId],
     lastPlayedAt: Date.now(),
   }));
-  return addPoints(next, WEB_POINTS.newStrategy);
+  return addPoints(next, `strategy:${missionId}:${strategyId}`, WEB_POINTS.newStrategy);
 }
 
 export function recordExplanation(
@@ -269,7 +465,7 @@ export function recordExplanation(
     explainedChallenges: [...current.explainedChallenges, challengeId],
     lastPlayedAt: Date.now(),
   }));
-  return addPoints(next, WEB_POINTS.explanation);
+  return addPoints(next, `explanation:${missionId}:${challengeId}`, WEB_POINTS.explanation);
 }
 
 export function recordMistakeFixed(
@@ -286,7 +482,7 @@ export function recordMistakeFixed(
     mistakeChallenges: [...current.mistakeChallenges, challengeId],
     lastPlayedAt: Date.now(),
   }));
-  return addPoints(next, WEB_POINTS.mistakeFixed);
+  return addPoints(next, `mistake-fixed:${missionId}:${challengeId}`, WEB_POINTS.mistakeFixed);
 }
 
 export function completeMission(state: ProgressState, missionId: string): ProgressState {
@@ -303,17 +499,23 @@ export function completeMission(state: ProgressState, missionId: string): Progre
     completedAt: Date.now(),
     lastPlayedAt: Date.now(),
   }));
-  return addPoints(next, WEB_POINTS.missionComplete);
+  return addPoints(next, `mission-complete:${missionId}`, WEB_POINTS.missionComplete);
 }
 
-/**
- * Record a completed Saturday challenge. No weekly challenge UI exists yet;
- * this keeps the weekly suit's unlock rule ready for the later phase.
- */
-export function recordWeeklyChallenge(state: ProgressState): ProgressState {
+/** Record a completed Saturday challenge; challenge identifiers dedupe sync awards. */
+export function recordWeeklyChallenge(
+  state: ProgressState,
+  challengeId = `weekly-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+): ProgressState {
+  if (state.weeklyChallengeIds.includes(challengeId)) {
+    return state;
+  }
+  const weeklyChallengeIds = [...state.weeklyChallengeIds, challengeId];
   return {
     ...state,
-    weeklyChallengeCompletions: state.weeklyChallengeCompletions + 1,
+    weeklyChallengeIds,
+    weeklyChallengeCompletions: weeklyChallengeIds.length,
+    updatedAt: Date.now(),
   };
 }
 
@@ -321,6 +523,7 @@ export function updateProfile(
   state: ProgressState,
   updates: Partial<Pick<PlayerProfile, "nickname" | "suit">>,
 ): ProgressState {
+  const now = Date.now();
   return {
     ...state,
     profile: {
@@ -330,6 +533,104 @@ export function updateProfile(
         updates.nickname !== undefined && updates.nickname.trim()
           ? updates.nickname.trim()
           : state.profile.nickname,
+      updatedAt: now,
     },
+    updatedAt: now,
   };
+}
+
+function mergeCounters(
+  left: Record<string, MissionCounters>,
+  right: Record<string, MissionCounters>,
+): Record<string, MissionCounters> {
+  const result: Record<string, MissionCounters> = {};
+  for (const deviceId of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()) {
+    const a = left[deviceId] ?? emptyCounters();
+    const b = right[deviceId] ?? emptyCounters();
+    result[deviceId] = {
+      attempts: Math.max(a.attempts, b.attempts),
+      correct: Math.max(a.correct, b.correct),
+      hintsUsed: Math.max(a.hintsUsed, b.hintsUsed),
+    };
+  }
+  return result;
+}
+
+function mergeMission(left: MissionProgress | undefined, right: MissionProgress | undefined): MissionProgress {
+  const a = left ?? emptyMission();
+  const b = right ?? emptyMission();
+  const countersByDevice = mergeCounters(a.countersByDevice, b.countersByDevice);
+  const statusRank: Record<MissionStatus, number> = {
+    "not-started": 0,
+    "in-progress": 1,
+    completed: 2,
+  };
+  const status = statusRank[a.status] >= statusRank[b.status] ? a.status : b.status;
+  return {
+    ...totalsFromCounters(countersByDevice),
+    countersByDevice,
+    status,
+    strategiesTried: [...new Set([...a.strategiesTried, ...b.strategiesTried])].sort(),
+    explainedChallenges: [...new Set([...a.explainedChallenges, ...b.explainedChallenges])].sort(),
+    mistakeChallenges: [...new Set([...a.mistakeChallenges, ...b.mistakeChallenges])].sort(),
+    completedChallenges: [...new Set([...a.completedChallenges, ...b.completedChallenges])].sort(),
+    lastPlayedAt: Math.max(a.lastPlayedAt ?? 0, b.lastPlayedAt ?? 0) || null,
+    completedAt: Math.max(a.completedAt ?? 0, b.completedAt ?? 0) || null,
+  };
+}
+
+function mergeRewardLedgers(
+  left: Record<string, number>,
+  right: Record<string, number>,
+): Record<string, number> {
+  const result = { ...left };
+  for (const [awardId, points] of Object.entries(right)) {
+    result[awardId] = Math.max(result[awardId] ?? 0, points);
+  }
+  return Object.fromEntries(Object.entries(result).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+export function mergeProgress(left: ProgressState, right: ProgressState): ProgressState {
+  const a = normalizeProgressState(left);
+  const b = normalizeProgressState(right);
+  const resetAt = Math.max(a.resetAt, b.resetAt);
+  const candidates = [a, b].filter((state) => state.resetAt === resetAt);
+  const profile = candidates
+    .map((state) => state.profile)
+    .sort((a, b) =>
+      a.updatedAt - b.updatedAt || JSON.stringify(a).localeCompare(JSON.stringify(b)),
+    )
+    .at(-1)!;
+  const missionIds = [...new Set(candidates.flatMap((state) => Object.keys(state.missions)))].sort();
+  const missions: Record<string, MissionProgress> = {};
+  for (const missionId of missionIds) {
+    const records = candidates
+      .map((state) => state.missions[missionId])
+      .filter((mission): mission is MissionProgress => mission !== undefined);
+    missions[missionId] = records.slice(1).reduce(mergeMission, records[0]);
+  }
+  const basePoints = Math.max(...candidates.map((state) => state.basePoints));
+  const rewardLedger = candidates.slice(1).reduce(
+    (ledger, candidate) => mergeRewardLedgers(ledger, candidate.rewardLedger),
+    candidates[0].rewardLedger,
+  );
+  const weeklyChallengeIds = [...new Set(candidates.flatMap((state) => state.weeklyChallengeIds))].sort();
+  const updatedAt = Math.max(...candidates.map((state) => state.updatedAt));
+
+  return {
+    version: PROGRESS_VERSION,
+    profile,
+    basePoints,
+    rewardLedger,
+    webPoints: pointTotal(basePoints, rewardLedger),
+    weeklyChallengeCompletions: weeklyChallengeIds.length,
+    weeklyChallengeIds,
+    missions,
+    resetAt,
+    updatedAt,
+  };
+}
+
+export function progressStatesEqual(left: ProgressState, right: ProgressState): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
 }

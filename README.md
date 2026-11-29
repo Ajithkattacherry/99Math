@@ -22,11 +22,11 @@ standards** (`3.ANR`, `3.SGMR`, `3.RD`).
 - [x] Player-scoped progress saved in `localStorage`, with a parent reset.
 - [x] Tablet-first responsive layout with reduced-motion support.
 
-**Next feature — cross-device progress sync (in progress):** progress currently lives
-in one browser. The planned update adds a parent-controlled sign-in and cloud
-backup so Eythen can resume the same profile on a phone or tablet. See
-[PROJECT_STATUS.md](./PROJECT_STATUS.md) for the current handoff status and
-[plan.md](./plan.md) for the feature requirements and setup dependencies.
+**Cross-device progress sync — implementation complete; setup pending:** the app
+now has parent-controlled sign-in and account-scoped cloud backup. It remains
+local-only until a Supabase project and deployment settings are added. See
+[PROJECT_STATUS.md](./PROJECT_STATUS.md) for the handoff status and
+[cross-device setup](./docs/cross-device-sync-setup.md) to enable it.
 
 Later phases add the remaining districts: fractions, place value, area/perimeter,
 time/measurement, geometry, and data.
@@ -74,8 +74,13 @@ selling it. Check the license on every model you download.
 ## Tech stack
 
 - **TypeScript + React + Vite** (static client-side app).
-- No backend, accounts, analytics, or network calls. Progress lives in browser
-  `localStorage` under the key `eythen-spider-quest:progress:v2`.
+- Local-first. Without cloud configuration, there are no accounts or network
+  calls. Progress lives in browser `localStorage` under
+  `eythen-spider-quest:progress:v3` (existing v2 data migrates on load).
+- Optional cross-device sync uses Supabase Auth and a private database row per
+  browser installation. Only the parent's sign-in email is used for account
+  access; the child does not need an email or password. See
+  [cross-device sync setup](./docs/cross-device-sync-setup.md).
 - Deployed as a static site on GitHub Pages (see [Deployment](#deployment)).
 
 ## Getting started
@@ -145,14 +150,17 @@ The repository includes a GitHub Actions workflow that builds on every push to
 4. Verify the deployed URL, asset paths, tablet layout, and local progress behavior.
 5. Document how to change the repository name/base path and how to roll back.
 
-Deployment contains no API keys, analytics IDs, or secrets because the app uses
-no backend service.
+The static build may include the Supabase project URL and publishable key when
+cloud sync is configured. Never add a Supabase secret key or service-role key to
+the client build. No analytics are used.
 
 ## Privacy
 
-No personally identifying information is required. No analytics are collected and
-no answers are sent to a server. Progress and the hero nickname are stored only in
-the browser/device and can be reset from the Progress screen.
+Local play requires no email and sends no answers to a server. If a parent enables
+cross-device sync, the parent's sign-in email is handled by Supabase Auth and the
+progress snapshot is stored in that parent's account. The app does not send the
+learner's answer text. No analytics are collected. Progress can be reset from the
+Progress screen; a signed-in reset is synced to the family's other devices.
 
 ## License
 

@@ -7,16 +7,16 @@ using the same mission engine and content model.
 
 ## Current feature status
 
-Status labels are **Complete**, **Upcoming**, and **In progress**. Complete means
-the implementation is in the repository and build/lint checks pass; upcoming
-means the work has not started. Manual device checks and external service setup
-are called out separately and do not count as complete until verified.
+Status labels are **Complete**, **Upcoming**, **In progress**, and **Setup
+pending**. Complete means the implementation is in the repository and build/lint
+checks pass; upcoming means the work has not started. Setup pending means code is
+implemented but an external service or device check remains.
 
 | Feature | Status | Current state |
 |---|---|---|
 | Phase 1: Web Warehouse missions and local progress | **Complete** | Eight missions; progress is saved in this browser. |
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
-| Cross-device progress sync | **In progress** | Implementation underway. Current progress does not follow a user between browsers or devices yet. |
+| Cross-device progress sync | **Setup pending** | App integration is implemented. Configure Supabase and verify on two devices before calling it live. |
 | Phase 2: Pizza Plaza and Number Skyline | **Upcoming** | No missions are built yet. |
 | Phase 3 districts and 3D suit viewer | **Upcoming** | Planned after Phase 2. |
 
@@ -34,8 +34,9 @@ latest verification state.
 - **Device:** Tablet-first. Layouts target roughly 768–1024 px, with phone and
   desktop as graceful fallbacks.
 - **Hosting:** GitHub Pages, static client-side application.
-- **Progress:** Browser `localStorage` (`eythen-spider-quest:progress:v2`), scoped
-  to a player profile from day one. No accounts or student data service in Phase 1.
+- **Progress:** Versioned browser `localStorage` (`eythen-spider-quest:progress:v3`)
+  with v2 migration. Local-only play remains available; optional parent sign-in
+  syncs account-owned snapshots across devices.
 - **Motivation:** Effort-based web points only. **No timers, countdowns, speed
   bonuses, lives, or public rankings.**
 - **Theme:** Spider-Man City is a swappable skin over a generic city-district
@@ -73,8 +74,8 @@ the strategy choice so the learner can try a different approach.
   expectations.
 - **Strategy cards:** `src/lib/strategies.ts` defines kid-friendly strategy names,
   icons, and short descriptions.
-- **Progress service:** `src/lib/progress.ts` owns the versioned v2 schema, point
-  awards, mission state, and reset behavior.
+- **Progress service:** `src/lib/progress.ts` owns the versioned v3 schema, v2
+  migration, idempotent reward ledger, mission counters, merge behavior, and reset state.
 - **Rewards:** `src/lib/rewards.ts` defines web-point values, the suit catalog,
   gadget thresholds, and the flat-art suit slot. `src/lib/suits.ts` owns the
   district-completion unlock rules. Nothing depends on time.
@@ -161,7 +162,7 @@ Check the license on every downloaded model.
 mission, explain his thinking, see web points, unlock the Black Suit, and find the
 same progress after a reload.
 
-### Cross-device progress sync — In progress
+### Cross-device progress sync — Setup pending
 
 **Purpose:** Let Eythen continue the same player profile and let a parent review
 the same progress from a phone, tablet, or computer.
@@ -238,7 +239,8 @@ and the unlock logic behaves exactly as in Phase 1.
 **Deliverables**
 
 - Multiple local player profiles and a team view.
-- Parent approval and a COPPA-aware account plan before any cloud feature.
+- A privacy and COPPA-aware review before adding child accounts, classroom
+  features, or cloud data beyond the parent-controlled progress sync.
 - A weekly Saturday challenge that celebrates effort, not rank, and unlocks the
   Weekly Challenge Suit.
 - Optional read-aloud, sound settings, and progress export/import.
@@ -285,8 +287,9 @@ explanation, and persistence as the progress signals.
 5. Verify the deployed URL, asset paths, tablet layout, and local progress.
 6. Document how to change the repository name/base path and how to roll back.
 
-Deployment contains no API keys, analytics IDs, or secrets because the app uses no
-backend service.
+When cloud sync is configured, the static build receives only the Supabase URL
+and publishable key. Never ship a Supabase secret/service-role key to the browser.
+No analytics are used.
 
 ## 10. Risks and mitigations
 
@@ -295,7 +298,7 @@ backend service.
 | Curriculum scope grows before anything is playable | Ship one complete district; mark the rest *Coming soon* |
 | Rewards turn into speed pressure | Award only effort signals; never add timers to mastery |
 | Abstract or incorrect content progression | Map every mission to a standard; use visual models and review each objective |
-| Local progress disappears across browsers/devices | State storage behavior in the parent view; defer sync until after the core release |
+| Local progress disappears across browsers/devices | Keep the local cache, merge per-device snapshots after parent sign-in, and verify on two devices |
 | Touch or keyboard users cannot complete interactions | Provide tap/keyboard paths, visible focus, semantic controls, and manual review |
 | Standards wording changes before adoption | Confirm exact 2026 NC wording against the adopted crosswalk before locking content |
 | Licensed character becomes a constraint | Keep the city/theme layer swappable from the content layer |
@@ -317,5 +320,7 @@ A mission is ready to publish when it has:
 
 1. Verify Phase 1 on a tablet-sized viewport and fix any layout issues.
 2. Confirm the exact 2026 NC standard wording against the adopted crosswalk.
-3. Start Phase 2 content for Pizza Plaza and Number Skyline.
-4. Add a small content test harness for generated challenges (bounds and answers).
+3. Follow [the sync setup guide](./docs/cross-device-sync-setup.md), then verify
+   progress on a phone and tablet after the Supabase project is configured.
+4. Start Phase 2 content for Pizza Plaza and Number Skyline.
+5. Add a small content test harness for generated challenges (bounds and answers).

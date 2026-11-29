@@ -1,4 +1,5 @@
 import SuitModel from "../components/SuitModel";
+import CloudSyncPanel from "../components/CloudSyncPanel";
 import { DISTRICTS } from "../data/districts";
 import { builtMissions, missionsForDistrict } from "../data/missions";
 import type { View } from "../lib/navigation";
@@ -6,11 +7,13 @@ import type { ProgressState } from "../lib/progress";
 import { getMissionProgress } from "../lib/progress";
 import { GADGETS, SUITS, nextGadgetUnlock } from "../lib/rewards";
 import { nextSuit, suitStatus } from "../lib/suits";
+import type { CloudProgressControls } from "../lib/useCloudProgress";
 
 interface ProgressScreenProps {
   progress: ProgressState;
   onReset: () => void;
   onNavigate: (view: View) => void;
+  cloudSync: CloudProgressControls;
 }
 
 function statusLabel(status: string): string {
@@ -27,6 +30,7 @@ export default function ProgressScreen({
   progress,
   onReset,
   onNavigate,
+  cloudSync,
 }: ProgressScreenProps) {
   const built = builtMissions();
   const started = built.filter(
@@ -60,6 +64,16 @@ export default function ProgressScreen({
         <h1>Your progress</h1>
         <p className="muted">Effort counts here — not speed.</p>
       </div>
+
+      <CloudSyncPanel
+        configured={cloudSync.configured}
+        authReady={cloudSync.authReady}
+        email={cloudSync.email}
+        status={cloudSync.status}
+        message={cloudSync.message}
+        onSendSignInLink={cloudSync.sendSignInLink}
+        onSignOut={cloudSync.signOut}
+      />
 
       <div className="card profile-summary">
         <SuitModel suit={suit} />
@@ -245,9 +259,11 @@ export default function ProgressScreen({
 
       <div className="card reset-card">
         <div>
-          <strong>Reset local progress</strong>
+          <strong>{cloudSync.email ? "Reset family progress" : "Reset local progress"}</strong>
           <p className="muted small">
-            This clears web points, mission progress, and the hero profile on this device.
+            {cloudSync.email
+              ? "This clears web points, mission progress, and the hero profile from the family account. Other devices clear on their next sync."
+              : "This clears web points, mission progress, and the hero profile on this device."}
           </p>
         </div>
         <button type="button" className="button button-danger" onClick={onReset}>

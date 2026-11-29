@@ -1444,6 +1444,45 @@ p {
   border-bottom: none;
 }
 
+.sync-card {
+  display: grid;
+  gap: 14px;
+}
+
+.sync-heading-row,
+.sync-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.sync-heading-row > div,
+.sync-form {
+  display: grid;
+  gap: 6px;
+}
+
+.sync-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.sync-email-label {
+  font-weight: 800;
+}
+
+.sync-message {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.sync-message.error-text {
+  color: var(--danger);
+}
+
 .progress-title {
   font-weight: 800;
 }
@@ -1806,6 +1845,21 @@ p {
   }
 
   .reset-card .button {
+    width: 100%;
+  }
+
+  .sync-heading-row,
+  .sync-account-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sync-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .sync-form-row .button,
+  .sync-account-row .button {
     width: 100%;
   }
 
