@@ -49,19 +49,30 @@ In **Authentication → URL Configuration**:
 Supabase only redirects to the Site URL or an allowed redirect URL. See its
 [redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls).
 
-## 4. Enable parent email sign-in
+## 4. Turn on sign-in and choose how its emails are sent
 
-In **Authentication → Sign In / Providers → Email**, make sure Email is enabled.
-The app requests a passwordless sign-in link; the child does not need an account.
+These are two separate settings:
 
-Set up email delivery before relying on sign-in. Supabase's built-in sender is
-for testing: it only sends to addresses on the Supabase organization team and is
-currently limited to two emails per hour. For a parent address outside that
-team, configure a custom SMTP provider in **Authentication → Emails → SMTP
-Settings**. Follow that provider's steps to verify a sender address/domain and
-enter its SMTP host, port, username, and password in Supabase. The
-[Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp) explains
-the options and current limits.
+1. **Turn on Email sign-in.** In **Authentication → Sign In / Providers →
+   Email**, make sure Email is enabled. When a parent enters an email in the
+   app, Supabase sends a one-time sign-in link. The child does not need an
+   account or password.
+2. **Choose email delivery.** Supabase's built-in sender is a limited test
+   service. It only sends to email addresses on your Supabase organization's
+   team and is currently limited to two messages per hour.
+
+For a quick test, the built-in sender may be enough if the parent sign-in email
+is already on that Supabase team. If you want to sign in with a different family
+email, configure a custom email sender (SMTP):
+
+1. Choose an email service that provides SMTP credentials and follow its steps
+   to verify a sender address or domain.
+2. In Supabase, open **Authentication → Emails → SMTP Settings** and enter the
+   SMTP host, port, username, password, and sender details from that service.
+
+SMTP is just the delivery service for the sign-in link; Supabase still handles
+the parent sign-in and account. See the [Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp)
+for setup details and current limits.
 
 ## 5. Copy the browser-safe project settings
 
