@@ -1,64 +1,131 @@
-# Cross-device progress sync setup
+# Set up cross-device progress sync
 
-Cross-device sync is implemented in the app but needs a Supabase project before
-it can be used. This checkout currently has no project credentials, so the local
-preview correctly reports “Saved on this device.” Local play remains available
-when those settings are absent.
+The app's sync code is ready. This guide connects it to a Supabase project and
+imports progress already saved in the browser where Aiden plays today.
 
-## 1. Create the Supabase project
+## Before you start
 
-Create a project and copy its project URL and **publishable key** from the
-project's Connect dialog. The app uses the publishable key in the browser; never
-put a Supabase secret key in this project or in a `VITE_` variable.
+- Keep the original device, browser profile, and app address where the current
+  progress is saved. Do not clear that browser's site data.
+- Progress in browser storage belongs to one browser profile and one website
+  origin. For the first import, sign in at the same app address in that same
+  browser. A local address such as `http://localhost:5173` and the hosted
+  GitHub Pages address have separate storage.
+- Have the app's GitHub repository access and your parent email address ready.
 
-## 2. Create the private progress tables
+## 1. Create a Supabase project
 
-Apply [`supabase/migrations/202611280001_progress_sync.sql`](../supabase/migrations/202611280001_progress_sync.sql)
-in the Supabase SQL editor, or apply it through the Supabase CLI. The migration
-creates per-device snapshots and a reset marker. Row-level security allows an
-authenticated parent account to access only rows owned by that account.
+1. Sign in at the [Supabase Dashboard](https://supabase.com/dashboard) and
+   create a project in your organization.
+2. Save the database password somewhere private; it is not needed by the app.
+3. Wait for the project to finish provisioning.
 
-## 3. Enable parent email links
+## 2. Create the progress tables
 
-In Supabase Authentication settings:
+1. Open **SQL Editor** in the new project and choose a new query.
+2. Open
+   [`supabase/migrations/202611280001_progress_sync.sql`](../supabase/migrations/202611280001_progress_sync.sql)
+   in this repository, copy the entire file, and paste it into the query.
+3. Run the query. It creates the private per-device progress snapshots and
+   reset marker, with row-level security for the signed-in parent account.
 
-1. Enable the Email provider and magic-link sign-in.
-2. Set the Site URL to the deployed GitHub Pages app URL.
-3. Add the local development URL and the deployed app URL to the redirect allow
-   list. For a GitHub Pages project site, include the repository subpath (for
-   example, `https://OWNER.github.io/99Math/`).
-4. Make sure the email template uses the redirect URL passed by the app, if the
-   template has a hard-coded Site URL.
+## 3. Allow the app's sign-in redirects
 
-The app sends a link to the parent/guardian email. Open it on each device that
-should sync. The child does not need an account.
+In **Authentication → URL Configuration**:
 
-## 4. Configure local development
+1. Set **Site URL** to the deployed app's exact root address, for example
+   `https://OWNER.github.io/99Math/` (replace `OWNER` with the GitHub account or
+   organization that owns the repository).
+2. Add these to **Redirect URLs**:
+   - `https://OWNER.github.io/99Math/**`
+   - `http://localhost:5173/**` (if that is the local URL shown by Vite)
+3. If your deployed app uses a different repository name or address, use that
+   exact origin and repository path instead. If Vite shows a different local
+   port, allow that exact `http://localhost:PORT/**` URL too.
 
-Copy `.env.example` to `.env.local` and fill in:
+Supabase only redirects to the Site URL or an allowed redirect URL. See its
+[redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls).
 
-```text
-VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-```
+## 4. Enable parent email sign-in
 
-Restart `npm run dev` after changing environment values. `.env.local` is ignored
-by Git.
+In **Authentication → Sign In / Providers → Email**, make sure Email is enabled.
+The app requests a passwordless sign-in link; the child does not need an account.
 
-## 5. Configure GitHub Pages builds
+Set up email delivery before relying on sign-in. Supabase's built-in sender is
+for testing: it only sends to addresses on the Supabase organization team and is
+currently limited to two emails per hour. For a parent address outside that
+team, configure a custom SMTP provider in **Authentication → Emails → SMTP
+Settings**. Follow that provider's steps to verify a sender address/domain and
+enter its SMTP host, port, username, and password in Supabase. The
+[Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp) explains
+the options and current limits.
 
-In the GitHub repository, add these Actions secrets:
+## 5. Copy the browser-safe project settings
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
+In the Supabase project's **Connect** dialog, copy:
 
-The Pages workflow passes them to the static build. Without them, the deployed
-site stays in clearly labeled local-only mode.
+- **Project URL**
+- **Publishable key** (starts with `sb_publishable_`)
 
-## 6. Verify two devices
+The browser app needs only these values. Never use a secret key (`sb_secret_...`)
+or legacy service-role key in the app or a `VITE_` setting. Supabase explains the
+[key types here](https://supabase.com/docs/guides/getting-started/api-keys).
 
-After configuration and deployment, sign in with the same parent email on two
-devices. Complete a mission on one, then return to the other device or refresh
-the app. Confirm the mission history, points, and suit state match. Also check
-that signing out leaves local progress available and that a parent reset is
-carried to the other device on its next sync.
+## 6. Add the settings to GitHub Pages and deploy
+
+In the GitHub repository:
+
+1. Open **Settings → Secrets and variables → Actions**.
+2. Add repository secrets named `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_PUBLISHABLE_KEY`, using the values from Supabase.
+3. Make sure the committed sync implementation is on GitHub's `main` branch. If
+   it is only in your local checkout, push `main` after adding the secrets; that
+   push starts the deployment. If the current code is already on GitHub, open
+   **Actions → Deploy to GitHub Pages → Run workflow** to rebuild with the new
+   secrets. The workflow publishes at the same Pages URL.
+
+For local development only, copy `.env.example` to `.env.local`, enter the same
+two values, and restart `npm run dev`. `.env.local` is ignored by Git.
+
+## 7. Import the progress from today's browser
+
+First identify whether the saved progress is on GitHub Pages or a local address.
+Keep the same device, browser profile, and exact app address for the initial
+sign-in.
+
+**If the progress is already on GitHub Pages:**
+
+1. Wait for the configured deployment, then open the same GitHub Pages address
+   where the progress was saved.
+2. Open **Progress**, enter the parent email, and request a sign-in link.
+3. Open the email link in that same browser profile. If the email app opens a
+   different browser, copy the link and paste it into the original browser.
+4. Wait for **Progress synced**. The first sign-in sends the browser's saved
+   progress to the parent account and merges it with any progress already there.
+
+**If the progress is on a local development address:**
+
+1. Use the `.env.local` settings from step 6 and run the app at the same local
+   URL and port where the progress was saved. Add that exact URL to Supabase's
+   Redirect URLs.
+2. In that local app, request a sign-in link from **Progress**. Open it in the
+   same browser profile and wait for **Progress synced**.
+3. Then open the deployed GitHub Pages app and sign in with the same parent
+   email. The local and hosted addresses have separate browser storage, so this
+   second sign-in connects the hosted app to the cloud copy.
+
+There is no manual export step. After that first sign-in, refreshing or reopening
+the app restores the saved session and syncs again. Keep using the same parent
+email on every device.
+
+## 8. Connect the phone or tablet
+
+1. Open the same deployed app on the other device.
+2. Open **Progress**, request a sign-in link using the same parent email, and
+   open the link in that device's browser.
+3. Confirm the mission history, points, and suit state appear there. Make a small
+   progress change on one device, then refresh the other to confirm it syncs.
+
+The app syncs after progress changes and when a signed-in app is reopened or
+refreshed. Until Supabase is configured, the Progress screen correctly reports
+that progress is saved on that device only.

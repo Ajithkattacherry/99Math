@@ -27,6 +27,8 @@ now has parent-controlled sign-in and account-scoped cloud backup. It remains
 local-only until a Supabase project and deployment settings are added. See
 [PROJECT_STATUS.md](./PROJECT_STATUS.md) for the handoff status and
 [cross-device setup](./docs/cross-device-sync-setup.md) to enable it.
+The first sign-in on the original browser imports its saved progress; use the
+same browser profile and app address for that initial sync.
 
 Later phases add the remaining districts: fractions, place value, area/perimeter,
 time/measurement, geometry, and data.

@@ -182,6 +182,13 @@ Phase 1 is acceptable when:
 - Finishing all Web Warehouse missions unlocks the Black Suit, and the hero page
   lets Eythen wear it.
 - Refreshing or reopening the site preserves progress, and the parent can reset it.
+- On first parent sign-in in the browser that already contains local progress,
+  the app preserves and merges that progress into the cloud account; after
+  refresh, the saved session restores and sync runs again. The initial sign-in
+  must happen in the same browser profile and at the same website origin as the
+  existing progress.
+- After signing in with the same parent email on another device, both devices
+  show the same mission history, points, and suit state, including after refresh.
 - The site works at tablet width, supports keyboard use for primary interactions,
   and respects reduced motion.
 - A parent can follow the repository instructions to publish the static site on

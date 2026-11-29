@@ -16,7 +16,7 @@ implemented but an external service or device check remains.
 |---|---|---|
 | Phase 1: Web Warehouse missions and local progress | **Complete** | Eight missions; progress is saved in this browser. |
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
-| Cross-device progress sync | **Setup pending** | App integration is implemented. Configure Supabase and verify on two devices before calling it live. |
+| Cross-device progress sync | **Setup pending** | App integration and first-device local-progress import are implemented. Configure Supabase and verify on two devices before calling it live. |
 | Phase 2: Pizza Plaza and Number Skyline | **Upcoming** | No missions are built yet. |
 | Phase 3 districts and 3D suit viewer | **Upcoming** | Planned after Phase 2. |
 
@@ -167,11 +167,19 @@ same progress after a reload.
 **Purpose:** Let Eythen continue the same player profile and let a parent review
 the same progress from a phone, tablet, or computer.
 
-**Planned approach:** Supabase Auth email one-time-password or magic-link sign-in
-for the parent, with one private progress record per signed-in family account.
-The app will keep its local cache for play and recovery, then sync the profile,
-mission history, points, and suit selection after sign-in. The existing Progress
-screen remains the progress view on every device.
+**Implemented approach:** Supabase Auth email-link sign-in for the parent, with
+private per-device progress snapshots under the signed-in family account. The app
+keeps a local cache for play and recovery, then syncs the profile, mission
+history, points, and suit selection. The existing Progress screen is the
+progress view on every device.
+
+**Existing progress and refresh behavior:** On the original browser, the first
+parent sign-in saves the currently loaded local progress (including legacy v2
+progress) to that account and merges it with cloud progress. The session is
+restored after refresh and the app syncs again automatically. The first sign-in
+must happen in the same browser profile and at the same website origin where the
+existing progress is stored; local development and hosted site addresses have
+separate browser storage. No manual progress export is needed for this flow.
 
 **Privacy and reliability requirements**
 
@@ -182,17 +190,24 @@ screen remains the progress view on every device.
   sign-in on another device.
 - Merge progress from separate devices without losing completed missions or
   awarding the same effort reward twice.
+- Preserve progress already saved in the current browser when its parent first
+  signs in, then restore the session and sync again after refresh.
+- Keep local progress recoverable until its first successful cloud sync; explain
+  that browser storage is scoped to the browser profile and website origin.
 - Do not put service secrets in the repository. Keep public client configuration
   separate from server-only keys.
 
-**External setup needed:** a Supabase project, email sign-in configuration,
-allowed redirect URLs for local and hosted app origins, a database migration, and
-the app's public project URL/key. The feature is not usable across devices until
-those settings are supplied and the deployed flow is checked on two devices.
+**External setup needed:** a Supabase project, email sign-in and delivery
+configuration, allowed redirect URLs for local and hosted app origins, the
+database migration, and the app's public project URL/key. The feature is not
+usable across devices until those settings are supplied and the deployed flow is
+checked on two devices. See the
+[step-by-step setup guide](./docs/cross-device-sync-setup.md).
 
-**Exit condition:** A parent can sign in on two devices, see the same profile and
-mission history on both, make progress on either device, and recover that progress
-after reload or offline play without duplicate point awards.
+**Exit condition:** A parent can import the original browser's existing progress
+on first sign-in, then sign in on a second device to see the same profile and
+mission history. Progress made on either device is recovered after refresh or
+offline play without duplicate point awards.
 
 ### Phase 2 — Fractions and number sense
 
