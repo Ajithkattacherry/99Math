@@ -1,31 +1,23 @@
 import { useEffect, useState } from "react";
-import type { ActivityProgress, ProgressState } from "./lib/progress";
-import { loadProgress, resetProgress, saveProgress, updateProgress } from "./lib/progress";
-import type { View } from "./lib/navigation";
-import HomeScreen from "./screens/HomeScreen";
-import CurriculumScreen from "./screens/CurriculumScreen";
-import ProgressScreen from "./screens/ProgressScreen";
 import ActivityScreen from "./screens/ActivityScreen";
+import CityMapScreen from "./screens/CityMapScreen";
+import DistrictScreen from "./screens/DistrictScreen";
+import ProfileScreen from "./screens/ProfileScreen";
+import ProgressScreen from "./screens/ProgressScreen";
+import type { View } from "./lib/navigation";
+import type { ProgressState } from "./lib/progress";
+import { loadProgress, resetProgress, saveProgress } from "./lib/progress";
 
 export default function App() {
-  const [view, setView] = useState<View>({ name: "home" });
+  const [view, setView] = useState<View>({ name: "city" });
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
 
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
 
-  const updateActivityProgress = (
-    activityId: string,
-    updater: (progress: ActivityProgress) => ActivityProgress,
-  ) => {
-    setProgress((previous) => updateProgress(previous, activityId, updater));
-  };
-
-  const handleReset = () => {
-    if (window.confirm("Reset all local math progress?")) {
-      setProgress(resetProgress());
-    }
+  const updateProgress = (updater: (current: ProgressState) => ProgressState) => {
+    setProgress(updater);
   };
 
   const navigate = (next: View) => {
@@ -33,56 +25,104 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
-  const navButtonClass = (name: View["name"]) =>
-    `nav-button${view.name === name ? " nav-button-active" : ""}`;
+  const handleReset = () => {
+    if (
+      window.confirm(
+        "Reset all local progress, web points, and the hero profile on this device?",
+      )
+    ) {
+      setProgress(resetProgress());
+      setView({ name: "city" });
+    }
+  };
+
+  const navButtonClass = (active: boolean) =>
+    `nav-button${active ? " nav-button-active" : ""}`;
+
+  const cityActive =
+    view.name === "city" || view.name === "district" || view.name === "mission";
+  const progressActive = view.name === "progress" || view.name === "profile";
 
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            M
-          </div>
-          <div>
-            <div className="brand-name">Eythen&apos;s Math Quest</div>
-            <div className="brand-tag">California math adventure</div>
-          </div>
-        </div>
+        <button type="button" className="brand" onClick={() => navigate({ name: "city" })}>
+          <span className="brand-mark" aria-hidden="true">
+            SM
+          </span>
+          <span className="brand-copy">
+            <span className="brand-name">Eythen&apos;s Spider-Man Math Quest</span>
+            <span className="brand-tag">3rd Grade · Spider-Man City</span>
+          </span>
+        </button>
+
         <nav className="app-nav" aria-label="Main navigation">
-          <button type="button" className={navButtonClass("home")} onClick={() => navigate({ name: "home" })}>
-            Home
-          </button>
           <button
             type="button"
-            className={navButtonClass("curriculum")}
-            onClick={() => navigate({ name: "curriculum" })}
+            className={navButtonClass(cityActive)}
+            onClick={() => navigate({ name: "city" })}
           >
-            Curriculum
+            City map
           </button>
           <button
             type="button"
-            className={navButtonClass("progress")}
+            className={navButtonClass(progressActive)}
             onClick={() => navigate({ name: "progress" })}
           >
             Progress
           </button>
+          <button
+            type="button"
+            className={navButtonClass(view.name === "profile")}
+            onClick={() => navigate({ name: "profile" })}
+          >
+            Hero
+          </button>
         </nav>
+
+        <span className="header-points" aria-label={`${progress.webPoints} web points`}>
+          ⭐ {progress.webPoints}
+        </span>
       </header>
 
-      {view.name === "home" && <HomeScreen progress={progress} onNavigate={navigate} />}
+      <main className="app-main">
+        {view.name === "city" && (
+          <CityMapScreen progress={progress} onNavigate={navigate} />
+        )}
 
-      {view.name === "curriculum" && <CurriculumScreen onNavigate={navigate} />}
+        {view.name === "district" && (
+          <DistrictScreen
+            districtId={view.districtId}
+            progress={progress}
+            onNavigate={navigate}
+          />
+        )}
 
-      {view.name === "progress" && <ProgressScreen progress={progress} onReset={handleReset} />}
+        {view.name === "mission" && (
+          <ActivityScreen
+            missionId={view.missionId}
+            progress={progress}
+            onProgressUpdate={updateProgress}
+            onNavigate={navigate}
+          />
+        )}
 
-      {view.name === "activity" && (
-        <ActivityScreen
-          topicId={view.topicId}
-          progress={progress}
-          onProgressUpdate={updateActivityProgress}
-          onExit={() => navigate({ name: "curriculum" })}
-        />
-      )}
+        {view.name === "progress" && (
+          <ProgressScreen
+            progress={progress}
+            onReset={handleReset}
+            onNavigate={navigate}
+          />
+        )}
+
+        {view.name === "profile" && (
+          <ProfileScreen
+            progress={progress}
+            onProgressUpdate={updateProgress}
+            onBack={() => navigate({ name: "city" })}
+          />
+        )}
+      </main>
     </div>
   );
 }

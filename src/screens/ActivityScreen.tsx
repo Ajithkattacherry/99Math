@@ -1,75 +1,63 @@
+import WebWarehouseActivity from "../activities/WebWarehouseActivity";
+import { getMission } from "../data/missions";
+import type { View } from "../lib/navigation";
 import type { ProgressState } from "../lib/progress";
-import { getProgress } from "../lib/progress";
-import { getTopic } from "../data/topics";
-import MultiplicationActivity from "../activities/MultiplicationActivity";
-import type { ActivityProgress } from "../lib/progress";
 
 interface ActivityScreenProps {
-  topicId: string;
+  missionId: string;
   progress: ProgressState;
-  onProgressUpdate: (activityId: string, updater: (progress: ActivityProgress) => ActivityProgress) => void;
-  onExit: () => void;
+  onProgressUpdate: (updater: (progress: ProgressState) => ProgressState) => void;
+  onNavigate: (view: View) => void;
 }
 
 export default function ActivityScreen({
-  topicId,
+  missionId,
   progress,
   onProgressUpdate,
-  onExit,
+  onNavigate,
 }: ActivityScreenProps) {
-  const topic = getTopic(topicId);
-  const activityProgress = topic ? getProgress(progress, topic.id) : null;
+  const mission = getMission(missionId);
 
-  if (!topic) {
+  if (!mission) {
     return (
-      <section className="card" aria-labelledby="activity-missing-heading">
-        <h2 id="activity-missing-heading">Topic not found</h2>
-        <p className="muted">We couldn&apos;t find that topic. It may have moved.</p>
-        <button type="button" className="button button-secondary" onClick={onExit}>
-          Back to curriculum
+      <section className="activity-page">
+        <button type="button" className="link-button" onClick={() => onNavigate({ name: "city" })}>
+          ← City map
         </button>
-      </section>
-    );
-  }
-
-  if (topic.status === "coming-soon") {
-    return (
-      <section className="card" aria-labelledby="coming-soon-heading">
-        <h2 id="coming-soon-heading">Coming soon</h2>
-        <p className="muted">{topic.intro}</p>
-        <div className="topic-meta">
-          <span className="chip neutral">{topic.grade === 3 ? "Grade 3" : topic.grade === 4 ? "Grade 4" : topic.grade === 5 ? "Grade 5" : "Enrichment"}</span>
-          <span className="chip neutral">{topic.domain}</span>
-          <span className="chip neutral">{topic.difficulty}</span>
+        <div className="card">
+          <h1>Mission not found</h1>
+          <p className="muted">That mission may have moved. Head back to the city map.</p>
         </div>
-        {topic.standards.length > 0 ? (
-          <div className="topic-meta">
-            {topic.standards.map((standard) => (
-              <span className="chip" key={standard}>
-                {standard}
-              </span>
-            ))}
-          </div>
-        ) : null}
-        <p className="muted small">Objective: {topic.objective}</p>
-        <button type="button" className="button button-secondary" onClick={onExit}>
-          Back to curriculum
-        </button>
       </section>
     );
   }
 
-  if (!activityProgress) {
-    return null;
+  if (mission.status === "coming-soon") {
+    return (
+      <section className="activity-page">
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => onNavigate({ name: "district", districtId: mission.districtId })}
+        >
+          ← Back to district
+        </button>
+        <div className="card">
+          <h1>Coming soon</h1>
+          <p>{mission.intro}</p>
+          <p className="muted small">Objective: {mission.objective}</p>
+        </div>
+      </section>
+    );
   }
 
   return (
-    <MultiplicationActivity
-      key={topic.id}
-      topic={topic}
-      activityProgress={activityProgress}
+    <WebWarehouseActivity
+      key={mission.id}
+      mission={mission}
+      progress={progress}
       onProgressUpdate={onProgressUpdate}
-      onExit={onExit}
+      onExit={() => onNavigate({ name: "district", districtId: mission.districtId })}
     />
   );
 }

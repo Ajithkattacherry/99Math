@@ -1,33 +1,51 @@
-# Eythen&apos;s Math Quest
+# Eythen's Spider-Man Math Quest
 
-A playful, browser-based math practice adventure for young learners, aligned to the
-**California Common Core Mathematics** Grades 3–5 and guided by the
-**2023 California Mathematics Framework**.
+A tablet-first, browser-based Grade 3 math adventure set in **Spider-Man City**.
+Eythen travels to city districts, solves short untimed missions, chooses his own
+strategy, explains his thinking, and earns **web points for effort — never for
+speed**.
 
-The learner picks a curriculum topic, explores a visual model, solves short
-challenges, gets calm feedback and hints, and watches progress persist locally.
+The curriculum is aligned to the **2026 North Carolina Grade 3 mathematics
+standards** (`3.ANR`, `3.SGMR`, `3.RD`).
 
 ## Current status
 
-**Phase 1 — Playable vertical slice (in progress):**
+**Phase 1 — Spider-Man City + Web Warehouse (playable):**
 
-- [x] App shell: Home, Curriculum, Progress, Activity views.
-- [x] Versioned local progress persistence (localStorage) with reset.
-- [x] Curriculum catalog with Grade 3 topics and explicit "Coming soon" states.
+- [x] Spider-Man City map with all seven districts (six marked *Coming soon*).
+- [x] Web Warehouse district with **8 playable missions** covering `3.ANR.3`–`3.ANR.5`:
+  equal groups, arrays, decomposing a factor, multiples of ten, fair share,
+  grouping, fact families, and fluency.
+- [x] Strategy picker, visual models, free hints, retry, and an explain-your-thinking step.
+- [x] Effort-based rewards: web points, suits, and gadgets. **No timers or speed races.**
+- [x] Player-scoped progress saved in `localStorage`, with a parent reset.
+- [x] Tablet-first responsive layout with reduced-motion support.
 
-Next: the Grade 3 multiplication activity (arrays & equal groups) is the first
-playable challenge loop.
+Later phases add the remaining districts: fractions, place value, area/perimeter,
+time/measurement, geometry, and data.
+
+## How a mission works
+
+1. **Choose a strategy** — equal groups, arrays, skip-counting, fact families, and more.
+2. **See the model** — the visual changes to match the strategy Eythen picked.
+3. **Solve and explain** — enter an answer, then choose the sentence that matches his thinking.
+4. **Earn for effort** — new strategies, explanations, fixed mistakes, and mission
+   completion all add web points.
+
+Wrong answers are information, not failure. A hint is always free, and a wrong
+answer suggests trying a different strategy.
 
 ## Why this exists
 
 - Learning should reward persistence, strategy, and understanding — not speed.
-- Wrong answers are information, not failure states.
+- Concrete → pictorial → abstract: every mission starts with a visual model.
 - Practice should be short (5–15 minutes), low-pressure, and repeatable.
 
 ## Tech stack
 
 - **TypeScript + React + Vite** (static client-side app).
-- No backend, no accounts, no analytics. Progress lives in browser localStorage.
+- No backend, accounts, analytics, or network calls. Progress lives in browser
+  `localStorage` under the key `eythen-spider-quest:progress:v2`.
 - Deployed as a static site on GitHub Pages (see [Deployment](#deployment)).
 
 ## Getting started
@@ -37,7 +55,8 @@ npm install
 npm run dev
 ```
 
-Open the local URL shown by Vite (default <http://localhost:5173>).
+Open the local URL shown by Vite (default <http://localhost:5173>). For the
+intended experience, use a tablet-sized viewport (roughly 768–1024 px wide).
 
 ## Build and preview
 
@@ -56,14 +75,15 @@ npm run build
 ## Project layout
 
 ```
-plan.md            Development plan (phases and exit criteria)
-requirements.md   Product requirements (vision, goals, acceptance)
+plan.md             Development plan (phases and exit criteria)
+requirements.md     Product requirements (vision, goals, acceptance)
 src/
-  activities/      Concrete activity implementations (e.g. multiplication)
-  data/            Curriculum catalog and topic metadata
-  lib/             Progress storage, navigation types, challenge logic
-  screens/         Home, Curriculum, Progress, Activity screens
-docs/              (planned) Screen sketches and design direction
+  activities/       Mission engine (WebWarehouseActivity)
+  components/       Visual models, strategy picker, explanation step, answer input
+  data/             Standards, districts, and mission catalog
+  lib/              Progress storage, challenge generation, strategies, rewards, navigation
+  screens/          City map, district, activity, progress, and profile screens
+docs/               Source development plan and design notes
 ```
 
 ## Roadmap
@@ -73,34 +93,37 @@ for the product requirements.
 
 ### Phase summary
 
-1. **Phase 0** — Repository and design foundation.
-2. **Phase 1** — Playable vertical slice: Grade 3 multiplication as arrays/equal groups.
-3. **Phase 2** — Shared activity foundation (schema, templates, generators, progress model).
-4. **Phase 3** — Core Grade 3 curriculum coverage.
-5. **Phase 4** — Grade 4 and Grade 5 expansion.
-6. **Phase 5** — Curiosity Lab and polish.
+1. **Phase 1** — Spider-Man City + Web Warehouse (multiplication and division).
+2. **Phase 2** — Pizza Plaza (fractions) and Number Skyline (place value, addition/subtraction).
+3. **Phase 3** — Builder's Block (area/perimeter), Clock Tower (time/measurement),
+   Shape Hideout (geometry), and the Daily Bugle Data Desk.
+4. **Later** — Teams, parent approval, COPPA-aware account handling, and a
+   Saturday challenge.
+
+Grades 4–5 and the enrichment area are intentionally out of scope for the Grade 3
+quest and are hidden until (or unless) they are added later.
 
 ## Deployment (GitHub Pages)
 
-The first release will be a static build published to GitHub Pages.
+The repository includes a GitHub Actions workflow that builds on every push to
+`main` and publishes `dist` to GitHub Pages.
 
 1. Ensure all routes/assets work under a repository subpath, not only at `/`.
-2. Add a production build command and repository documentation for local preview.
-3. Configure GitHub Actions to build the static site on pushes to the chosen
+2. Configure GitHub Actions to build the static site on pushes to the chosen
    deployment branch and publish the build artifact to GitHub Pages.
-4. Set the Pages source to GitHub Actions in repository settings.
-5. Verify the deployed URL, asset paths, mobile layout, and local progress behavior.
-6. Document how to change the repository name/base path and how to roll back.
+3. Set the Pages source to GitHub Actions in repository settings.
+4. Verify the deployed URL, asset paths, tablet layout, and local progress behavior.
+5. Document how to change the repository name/base path and how to roll back.
 
-Deployment should contain no API keys, analytics IDs, or secrets because the first
-release uses no backend service.
+Deployment contains no API keys, analytics IDs, or secrets because the app uses
+no backend service.
 
 ## Privacy
 
-No personally identifying information is required. Do not collect analytics or send
-student answers to a server in the initial version. Progress is stored in the
-browser/device and can be reset from the Progress screen.
+No personally identifying information is required. No analytics are collected and
+no answers are sent to a server. Progress and the hero nickname are stored only in
+the browser/device and can be reset from the Progress screen.
 
 ## License
 
-TBD — to be chosen at kickoff.
+TBD.

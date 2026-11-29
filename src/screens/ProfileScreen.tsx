@@ -1,0 +1,155 @@
+import { useState } from "react";
+import type { ProgressState } from "../lib/progress";
+import { updateProfile } from "../lib/progress";
+import { GADGETS, SUITS, isSuitUnlocked, nextUnlock } from "../lib/rewards";
+
+interface ProfileScreenProps {
+  progress: ProgressState;
+  onProgressUpdate: (updater: (progress: ProgressState) => ProgressState) => void;
+  onBack: () => void;
+}
+
+export default function ProfileScreen({
+  progress,
+  onProgressUpdate,
+  onBack,
+}: ProfileScreenProps) {
+  const [nickname, setNickname] = useState(progress.profile.nickname);
+  const [saved, setSaved] = useState(false);
+  const next = nextUnlock(progress.webPoints);
+  const currentSuit =
+    SUITS.find((suit) => suit.id === progress.profile.suit) ?? SUITS[0];
+
+  function saveNickname() {
+    onProgressUpdate((current) => updateProfile(current, { nickname }));
+    setSaved(true);
+  }
+
+  return (
+    <section className="activity-page">
+      <button type="button" className="link-button" onClick={onBack}>
+        ← Back
+      </button>
+
+      <div className="page-heading">
+        <h1>Hero profile</h1>
+        <p className="muted">Your hero name and suit are saved on this device.</p>
+      </div>
+
+      <div className="card profile-hero-card">
+        <div
+          className="suit-preview large"
+          style={{
+            background: `linear-gradient(135deg, ${currentSuit.colors[0]}, ${currentSuit.colors[1]})`,
+          }}
+          aria-hidden="true"
+        >
+          {progress.profile.nickname.slice(0, 1).toUpperCase()}
+        </div>
+        <div>
+          <h2>{progress.profile.nickname}</h2>
+          <p className="muted">{currentSuit.name}</p>
+          <p className="muted small">{progress.webPoints} web points</p>
+          {next ? (
+            <p className="muted small">
+              Next unlock: <strong>{next.name}</strong> — {next.remaining} more points.
+            </p>
+          ) : (
+            <p className="muted small">All suits and gadgets unlocked.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="section-title">Hero name</div>
+        <div className="profile-form">
+          <input
+            className="input text-input"
+            value={nickname}
+            maxLength={20}
+            onChange={(event) => {
+              setNickname(event.target.value);
+              setSaved(false);
+            }}
+            aria-label="Hero nickname"
+          />
+          <button
+            type="button"
+            className="button"
+            onClick={saveNickname}
+            disabled={nickname.trim().length === 0}
+          >
+            Save name
+          </button>
+        </div>
+        {saved ? <p className="muted small">Saved!</p> : null}
+      </div>
+
+      <div className="card">
+        <div className="section-title">Choose a suit</div>
+        <div className="suit-grid">
+          {SUITS.map((suit) => {
+            const unlocked = isSuitUnlocked(suit, progress.webPoints);
+            const selected = progress.profile.suit === suit.id;
+            return (
+              <button
+                key={suit.id}
+                type="button"
+                className={`suit-card ${selected ? "selected" : ""} ${
+                  unlocked ? "" : "locked"
+                }`}
+                disabled={!unlocked}
+                onClick={() =>
+                  onProgressUpdate((current) =>
+                    updateProfile(current, { suit: suit.id }),
+                  )
+                }
+              >
+                <span
+                  className="suit-swatch"
+                  style={{
+                    background: `linear-gradient(135deg, ${suit.colors[0]}, ${suit.colors[1]})`,
+                  }}
+                  aria-hidden="true"
+                />
+                <span className="suit-card-copy">
+                  <strong>{suit.name}</strong>
+                  <small>
+                    {unlocked ? suit.description : `Unlock at ${suit.unlockAt} web points`}
+                  </small>
+                </span>
+                {selected ? <span className="chip success">Wearing</span> : null}
+                {!unlocked ? <span className="chip neutral">🔒</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="section-title">Gadgets</div>
+        <div className="gadget-grid">
+          {GADGETS.map((gadget) => {
+            const unlocked = progress.webPoints >= gadget.unlockAt;
+            return (
+              <div
+                className={`gadget-card ${unlocked ? "" : "locked"}`}
+                key={gadget.id}
+              >
+                <span className="gadget-icon" aria-hidden="true">
+                  {gadget.icon}
+                </span>
+                <div>
+                  <strong>{gadget.name}</strong>
+                  <small>
+                    {unlocked ? gadget.description : `Unlock at ${gadget.unlockAt} points`}
+                  </small>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

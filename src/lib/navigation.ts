@@ -1,5 +1,6 @@
 export type View =
-  | { name: "home" }
-  | { name: "curriculum" }
+  | { name: "city" }
+  | { name: "district"; districtId: string }
+  | { name: "mission"; missionId: string }
   | { name: "progress" }
-  | { name: "activity"; topicId: string };
+  | { name: "profile" };

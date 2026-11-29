@@ -1,48 +1,126 @@
 /**
- * Versioned local progress storage for Eythen's Math Quest.
- * Progress lives in browser localStorage; there is no backend in the first release.
+ * Versioned local progress for the Spider-Man City revamp.
+ *
+ * Progress is player-scoped from the start (even though Phase 1 has one local
+ * player) so teams and additional profiles can be added later without a
+ * storage rewrite. No backend and no student data leave the browser.
  */
 
-export type ActivityStatus = "not-started" | "in-progress" | "completed";
+import type { StrategyId } from "./strategies";
+import type { SuitId } from "./rewards";
+import { WEB_POINTS } from "./rewards";
 
-export interface ActivityProgress {
-  status: ActivityStatus;
+export type MissionStatus = "not-started" | "in-progress" | "completed";
+
+export interface MissionProgress {
+  status: MissionStatus;
   attempts: number;
+  correct: number;
   hintsUsed: number;
-  correctAnswers: number;
-  completedAt: number | null;
+  /** Unique strategy ids tried in this mission. */
+  strategiesTried: StrategyId[];
+  /** Unique challenge ids that have been explained. */
+  explainedChallenges: string[];
+  /** Unique challenge ids where a mistake was fixed. */
+  mistakeChallenges: string[];
+  /** Unique challenge ids solved at least once. */
+  completedChallenges: string[];
   lastPlayedAt: number | null;
-  stars: number;
-  points: number;
+  completedAt: number | null;
 }
 
-export interface RoundReward {
-  stars: number;
-  points: number;
-  timeBonus: boolean;
+export interface PlayerProfile {
+  nickname: string;
+  suit: SuitId;
+  createdAt: number;
 }
 
 export interface ProgressState {
-  version: 1;
-  activities: Record<string, ActivityProgress>;
+  version: 2;
+  profile: PlayerProfile;
+  webPoints: number;
+  missions: Record<string, MissionProgress>;
 }
 
-const STORAGE_KEY = "eythen-math-quest:progress:v1";
-const PROGRESS_VERSION = 1;
+const STORAGE_KEY = "eythen-spider-quest:progress:v2";
+const PROGRESS_VERSION = 2;
+const DEFAULT_NICKNAME = "Eythen";
 
-const NOT_STARTED: ActivityProgress = {
-  status: "not-started",
-  attempts: 0,
-  hintsUsed: 0,
-  correctAnswers: 0,
-  completedAt: null,
-  lastPlayedAt: null,
-  stars: 0,
-  points: 0,
-};
+function emptyMission(): MissionProgress {
+  return {
+    status: "not-started",
+    attempts: 0,
+    correct: 0,
+    hintsUsed: 0,
+    strategiesTried: [],
+    explainedChallenges: [],
+    mistakeChallenges: [],
+    completedChallenges: [],
+    lastPlayedAt: null,
+    completedAt: null,
+  };
+}
+
+function defaultProfile(): PlayerProfile {
+  return {
+    nickname: DEFAULT_NICKNAME,
+    suit: "classic",
+    createdAt: Date.now(),
+  };
+}
 
 export function createEmptyProgress(): ProgressState {
-  return { version: PROGRESS_VERSION, activities: {} };
+  return {
+    version: PROGRESS_VERSION,
+    profile: defaultProfile(),
+    webPoints: 0,
+    missions: {},
+  };
+}
+
+function numberOrZero(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+function normalizeMission(value: unknown): MissionProgress {
+  if (value === null || typeof value !== "object") {
+    return emptyMission();
+  }
+  const record = value as Partial<MissionProgress>;
+  const status: MissionStatus =
+    record.status === "completed" || record.status === "in-progress" ? record.status : "not-started";
+  return {
+    status,
+    attempts: numberOrZero(record.attempts),
+    correct: numberOrZero(record.correct),
+    hintsUsed: numberOrZero(record.hintsUsed),
+    strategiesTried: stringArray(record.strategiesTried) as StrategyId[],
+    explainedChallenges: stringArray(record.explainedChallenges),
+    mistakeChallenges: stringArray(record.mistakeChallenges),
+    completedChallenges: stringArray(record.completedChallenges),
+    lastPlayedAt: typeof record.lastPlayedAt === "number" ? record.lastPlayedAt : null,
+    completedAt: typeof record.completedAt === "number" ? record.completedAt : null,
+  };
+}
+
+function normalizeProfile(value: unknown): PlayerProfile {
+  if (value === null || typeof value !== "object") {
+    return defaultProfile();
+  }
+  const record = value as Partial<PlayerProfile>;
+  const suit: SuitId =
+    record.suit === "stealth" || record.suit === "iron" || record.suit === "classic"
+      ? record.suit
+      : "classic";
+  return {
+    nickname: typeof record.nickname === "string" && record.nickname.trim() ? record.nickname.trim() : DEFAULT_NICKNAME,
+    suit,
+    createdAt: typeof record.createdAt === "number" ? record.createdAt : Date.now(),
+  };
 }
 
 export function loadProgress(): ProgressState {
@@ -51,19 +129,24 @@ export function loadProgress(): ProgressState {
     if (!raw) {
       return createEmptyProgress();
     }
-    const parsed = JSON.parse(raw) as ProgressState;
-    const isValid =
-      parsed !== null &&
-      typeof parsed === "object" &&
-      parsed.version === PROGRESS_VERSION &&
-      parsed.activities !== null &&
-      typeof parsed.activities === "object";
-    if (!isValid) {
+    const parsed = JSON.parse(raw) as Partial<ProgressState> | null;
+    if (parsed === null || typeof parsed !== "object" || parsed.version !== PROGRESS_VERSION) {
       return createEmptyProgress();
     }
-    return { version: PROGRESS_VERSION, activities: parsed.activities };
+    const missions: Record<string, MissionProgress> = {};
+    if (parsed.missions !== null && typeof parsed.missions === "object") {
+      for (const [id, value] of Object.entries(parsed.missions)) {
+        missions[id] = normalizeMission(value);
+      }
+    }
+    return {
+      version: PROGRESS_VERSION,
+      profile: normalizeProfile(parsed.profile),
+      webPoints: numberOrZero(parsed.webPoints),
+      missions,
+    };
   } catch {
-    // Corrupt or unavailable storage -> start fresh rather than crash the app.
+    // Corrupt or unavailable storage -> start fresh rather than crash.
     return createEmptyProgress();
   }
 }
@@ -82,69 +165,148 @@ export function resetProgress(): ProgressState {
   return empty;
 }
 
-export function getProgress(state: ProgressState, activityId: string): ActivityProgress {
-  const stored = state.activities[activityId];
-  if (stored && stored.status) {
-    return stored;
-  }
-  return NOT_STARTED;
+export function getMissionProgress(state: ProgressState, missionId: string): MissionProgress {
+  return state.missions[missionId] ?? emptyMission();
 }
 
-export function beginActivityProgress(progress: ActivityProgress): ActivityProgress {
+function withMission(
+  state: ProgressState,
+  missionId: string,
+  updater: (mission: MissionProgress) => MissionProgress,
+): ProgressState {
+  const current = getMissionProgress(state, missionId);
+  const next = updater(current);
+  if (next === current) {
+    return state;
+  }
   return {
-    ...progress,
-    status: "in-progress",
-    lastPlayedAt: Date.now(),
+    ...state,
+    missions: { ...state.missions, [missionId]: next },
   };
 }
 
-export interface ChallengeResult {
-  correct: boolean;
-  /** Hints consumed for this attempt. */
-  hintsUsed: number;
-  /** Whether the learner attempted (submitted an answer) this round. */
-  attempted: boolean;
+function addPoints(state: ProgressState, points: number): ProgressState {
+  return points === 0 ? state : { ...state, webPoints: state.webPoints + points };
 }
 
-export function recordChallengeProgress(
-  progress: ActivityProgress,
-  result: ChallengeResult,
-): ActivityProgress {
-  if (!result.attempted) {
-    return progress;
-  }
-  return {
-    ...progress,
-    status: progress.status === "completed" ? "completed" : "in-progress",
-    attempts: progress.attempts + 1,
-    hintsUsed: progress.hintsUsed + Math.max(0, result.hintsUsed),
-    correctAnswers: progress.correctAnswers + (result.correct ? 1 : 0),
-    completedAt: result.correct ? progress.completedAt ?? Date.now() : progress.completedAt,
+function uniqueAppend<T>(items: T[], item: T): T[] {
+  return items.includes(item) ? items : [...items, item];
+}
+
+export function beginMission(state: ProgressState, missionId: string): ProgressState {
+  return withMission(state, missionId, (mission) => ({
+    ...mission,
+    status: mission.status === "completed" ? "completed" : "in-progress",
     lastPlayedAt: Date.now(),
-  };
+  }));
 }
 
-export function completeActivityProgress(progress: ActivityProgress, reward?: RoundReward): ActivityProgress {
-  const stars = reward?.stars ?? progress.stars;
-  const points = reward ? progress.points + reward.points : progress.points;
-  return {
-    ...progress,
+export function recordAttempt(
+  state: ProgressState,
+  missionId: string,
+  result: { correct: boolean; challengeId: string },
+): ProgressState {
+  return withMission(state, missionId, (mission) => ({
+    ...mission,
+    status: mission.status === "completed" ? "completed" : "in-progress",
+    attempts: mission.attempts + 1,
+    correct: mission.correct + (result.correct ? 1 : 0),
+    completedChallenges: result.correct
+      ? uniqueAppend(mission.completedChallenges, result.challengeId)
+      : mission.completedChallenges,
+    lastPlayedAt: Date.now(),
+  }));
+}
+
+export function recordHint(state: ProgressState, missionId: string): ProgressState {
+  return withMission(state, missionId, (mission) => ({
+    ...mission,
+    hintsUsed: mission.hintsUsed + 1,
+    lastPlayedAt: Date.now(),
+  }));
+}
+
+export function recordStrategy(
+  state: ProgressState,
+  missionId: string,
+  strategyId: StrategyId,
+): ProgressState {
+  const mission = getMissionProgress(state, missionId);
+  if (mission.strategiesTried.includes(strategyId)) {
+    return state;
+  }
+  const next = withMission(state, missionId, (current) => ({
+    ...current,
+    strategiesTried: [...current.strategiesTried, strategyId],
+    lastPlayedAt: Date.now(),
+  }));
+  return addPoints(next, WEB_POINTS.newStrategy);
+}
+
+export function recordExplanation(
+  state: ProgressState,
+  missionId: string,
+  challengeId: string,
+): ProgressState {
+  const mission = getMissionProgress(state, missionId);
+  if (mission.explainedChallenges.includes(challengeId)) {
+    return state;
+  }
+  const next = withMission(state, missionId, (current) => ({
+    ...current,
+    explainedChallenges: [...current.explainedChallenges, challengeId],
+    lastPlayedAt: Date.now(),
+  }));
+  return addPoints(next, WEB_POINTS.explanation);
+}
+
+export function recordMistakeFixed(
+  state: ProgressState,
+  missionId: string,
+  challengeId: string,
+): ProgressState {
+  const mission = getMissionProgress(state, missionId);
+  if (mission.mistakeChallenges.includes(challengeId)) {
+    return state;
+  }
+  const next = withMission(state, missionId, (current) => ({
+    ...current,
+    mistakeChallenges: [...current.mistakeChallenges, challengeId],
+    lastPlayedAt: Date.now(),
+  }));
+  return addPoints(next, WEB_POINTS.mistakeFixed);
+}
+
+export function completeMission(state: ProgressState, missionId: string): ProgressState {
+  const mission = getMissionProgress(state, missionId);
+  if (mission.status === "completed") {
+    return withMission(state, missionId, (current) => ({
+      ...current,
+      lastPlayedAt: Date.now(),
+    }));
+  }
+  const next = withMission(state, missionId, (current) => ({
+    ...current,
     status: "completed",
     completedAt: Date.now(),
     lastPlayedAt: Date.now(),
-    stars,
-    points,
-  };
+  }));
+  return addPoints(next, WEB_POINTS.missionComplete);
 }
 
-export function updateProgress(
+export function updateProfile(
   state: ProgressState,
-  activityId: string,
-  updater: (progress: ActivityProgress) => ActivityProgress,
+  updates: Partial<Pick<PlayerProfile, "nickname" | "suit">>,
 ): ProgressState {
-  const nextActivity = updater(getProgress(state, activityId));
   return {
-    version: PROGRESS_VERSION,
-    activities: { ...state.activities, [activityId]: nextActivity },
+    ...state,
+    profile: {
+      ...state.profile,
+      ...updates,
+      nickname:
+        updates.nickname !== undefined && updates.nickname.trim()
+          ? updates.nickname.trim()
+          : state.profile.nickname,
+    },
   };
 }

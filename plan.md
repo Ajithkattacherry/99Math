@@ -1,194 +1,227 @@
-# Eythen's Math Quest — Development Plan
+# Eythen's Spider-Man Math Quest — Development Plan
 
-**Purpose:** Turn the product requirements into a staged, reviewable GitHub-hosted application.  
-**Approach:** Build a small, complete learning loop first, then expand curriculum coverage through reusable activity templates and structured content.
+**Purpose:** Turn the Grade 3 development plan into a staged, reviewable
+GitHub-hosted application.
+**Approach:** Build one complete, polished district first, then expand the city
+using the same mission engine and content model.
 
-## 1. Product decisions for kickoff
+## 1. Product decisions
 
+- **Learner:** Eythen, Grade 3.
+- **Curriculum:** 2026 North Carolina Grade 3 mathematics standards —
+  `3.ANR` (Algebraic and Numerical Reasoning), `3.SGMR` (Spatial, Geometric, and
+  Measurement Reasoning), and `3.RD` (Reasoning with Data).
+- **Scope:** Grade 3 only. Grades 4–5 and enrichment are hidden until a later
+  decision; they are not shown as unfinished menus.
+- **Device:** Tablet-first. Layouts target roughly 768–1024 px, with phone and
+  desktop as graceful fallbacks.
 - **Hosting:** GitHub Pages, static client-side application.
-- **Progress:** Browser local storage for the first release; no accounts or student data service.
-- **Curriculum:** California Common Core Mathematics Grades 3–5, guided by the California Mathematics Framework. An optional enrichment section is separate from standards-aligned content.
-- **Initial game loop:** Choose a topic → inspect a model → solve a challenge → get a hint/feedback → earn progress → choose a next topic.
-- **Content design:** Keep lesson metadata, prompts, answer rules, and hints separate from the shared navigation and activity rendering code.
+- **Progress:** Browser `localStorage` (`eythen-spider-quest:progress:v2`), scoped
+  to a player profile from day one. No accounts or student data service in Phase 1.
+- **Motivation:** Effort-based web points only. **No timers, countdowns, speed
+  bonuses, lives, or public rankings.**
+- **Theme:** Spider-Man City is a swappable skin over a generic city-district
+  structure, so the licensed character can be replaced without rewriting content.
+- **Teaching loop:** concrete → pictorial → abstract, with a strategy choice and a
+  short explanation on every challenge.
 
-## 2. Proposed technical shape
+## 2. Learning loop
 
-Use a static web stack that the project can maintain easily. A reasonable starting choice is **TypeScript + React + Vite**, with CSS animations and SVG/CSS for crisp, lightweight math visuals. If the repository already has a working stack, preserve it unless there is a concrete reason to change.
+Each mission follows the same repeatable loop:
 
-### Main areas
+1. **Meet the mission** — objective, standards, strategies available, and the
+   reminder that there is no timer.
+2. **Choose a strategy** — the learner picks a way of thinking (equal groups,
+   arrays, skip-counting, fact family, and so on).
+3. **See the model** — the visual model adapts to the chosen strategy.
+4. **Solve** — enter an answer with a numeric keypad-friendly input.
+5. **Explain** — choose the sentence that matches the thinking used.
+6. **Earn** — web points for new strategies, explanations, fixed mistakes, and
+   mission completion.
+7. **Reflect** — a summary shows challenges solved, strategies tried,
+   explanations, mistakes fixed, and points earned.
 
-- **App shell:** Home, curriculum browser, activity player, progress page, parent controls.
-- **Curriculum data:** Grade → domain → topic → activity definition, including objective, standard tags, instructions, hint stages, and activity type.
-- **Activity templates:** Reusable engines for arrays/equal groups, number lines, shape sorting, measurement/area, and numeric response.
-- **Question generation:** Deterministic, bounded generators seeded where useful, with explicit validation and explanation logic.
-- **Progress service:** Versioned local storage schema and migration/reset helpers.
-- **Visual layer:** SVG/DOM-based models that work with keyboard and touch, with reduced-motion behavior.
+Wrong answers are information. A hint is always free, and a wrong answer clears
+the strategy choice so the learner can try a different approach.
 
-Example content shape (illustrative):
+## 3. Technical shape
+
+- **Static stack:** TypeScript + React + Vite, deployed to GitHub Pages.
+- **Data-driven content:** Standards, districts, and missions live in typed data
+  modules. A mission declares its district, standards, objective, skill, challenge
+  count, and available strategies.
+- **Seeded challenge generation:** `src/lib/webWarehouse.ts` generates bounded,
+  deterministic challenges from a per-round seed. Number ranges stay inside Grade 3
+  expectations.
+- **Strategy cards:** `src/lib/strategies.ts` defines kid-friendly strategy names,
+  icons, and short descriptions.
+- **Progress service:** `src/lib/progress.ts` owns the versioned v2 schema, point
+  awards, mission state, and reset behavior.
+- **Rewards:** `src/lib/rewards.ts` defines web-point values, suits, gadgets, and
+  unlock thresholds. Nothing depends on time.
+- **Visual layer:** DOM/CSS models (groups, arrays, ten-rods, share piles, fact
+  families) with text labels, semantic controls, and reduced-motion support.
+
+Content shape (simplified):
 
 ```ts
-type Activity = {
+type Mission = {
   id: string;
-  grade: 3 | 4 | 5 | "enrichment";
-  domain: string;
+  districtId: DistrictId;
   title: string;
+  subtitle: string;
+  standards: StandardCode[];
   objective: string;
-  standards: string[];
-  template: "array" | "number-line" | "shape-sort" | "measurement" | "numeric-entry";
-  lesson: { intro: string; hints: string[]; workedExample?: string };
-  difficulty: "review" | "on-level" | "stretch";
+  intro: string;
+  skill: SkillId;
+  challengeCount: number;
+  status: "built" | "coming-soon";
+  strategies: StrategyId[];
+  icon: string;
 };
 ```
 
-Do not encode full answer logic in this metadata; use typed template-specific settings and validators so content mistakes are easier to find.
+## 4. City districts
 
-## 3. Work phases and deliverables
+| District | Focus | Standards | Phase |
+|---|---|---|---|
+| Web Warehouse | Multiplication and division | 3.ANR.3–3.ANR.5 | 1 (built) |
+| Pizza Plaza | Fractions | 3.ANR.7 | 2 |
+| Number Skyline | Place value, addition, subtraction, estimation | 3.ANR.1, 3.ANR.2, 3.ANR.6 | 2 |
+| Builder's Block | Area and perimeter | 3.SGMR.3 | 3 |
+| Clock Tower | Time and measurement | 3.SGMR.2 | 3 |
+| Shape Hideout | Geometry | 3.SGMR.1 | 3 |
+| Daily Bugle Data Desk | Reasoning with data | 3.RD.1 | 3 |
 
-### Phase 0 — Repository and design foundation
+## 5. Work phases and deliverables
 
-**Deliverables**
-
-- Inspect repository state, choose or confirm the app stack, and write a concise README.
-- Define visual direction: friendly exploration/adventure, legible math-first layouts, restrained color and motion, simple rewards.
-- Create screen sketches for home, curriculum menu, activity, and progress.
-- Create an initial standards/topic inventory with priority and example activities.
-
-**Exit condition:** A reviewer can understand the first playable slice, the curriculum grouping, and the chosen stack before substantial implementation.
-
-### Phase 1 — Playable vertical slice
-
-Implement one complete topic, recommended **Grade 3 multiplication as arrays and equal groups**.
+### Phase 1 — Spider-Man City + Web Warehouse
 
 **Deliverables**
 
-- Responsive app shell and curriculum navigation.
-- Visual array model with accessible keyboard/touch interaction.
-- 8–12 short challenges across model building, interpreting arrays, and related facts.
-- Staged hint, retry, clear feedback, and round summary.
-- Local progress save and resume.
-- First pass on focus handling, reduced motion, and parent reset.
+- City map with all seven districts and clear *Coming soon* states.
+- Eight Web Warehouse missions: equal groups, arrays, decomposing a factor,
+  multiples of ten, fair share, grouping, fact families, and fluency.
+- Strategy picker, adaptive visual models, free hints, retry, and an
+  explain-your-thinking step.
+- Effort-based web points, suits, and gadgets.
+- Player-scoped progress with resume and parent reset.
+- Tablet-first layout, visible focus, and reduced motion.
 
-**Exit condition:** A child can finish a complete session from the landing screen and see progress after reload.
+**Exit condition:** Eythen can open the city, complete a full Web Warehouse
+mission, explain his thinking, see web points, and find the same progress after a
+reload.
 
-### Phase 2 — Shared activity foundation
-
-**Deliverables**
-
-- Typed activity/content schema and content validation rules.
-- Reusable numeric-entry and multiple-choice patterns.
-- Generators and explanation helpers for multiplication/division, place value, and simple fractions.
-- Versioned progress model: activity status, attempts, hints, correct answers, completion and timestamps.
-- Review/recommendation rules that are transparent and do not lock content.
-
-**Exit condition:** At least three distinct topic activities can be added mainly by composing supported templates and data.
-
-### Phase 3 — Core Grade 3 curriculum
+### Phase 2 — Fractions and number sense
 
 **Deliverables**
 
-- Grade 3 activities spanning 3.OA, 3.NBT, 3.NF, 3.MD, and 3.G.
-- Activity coverage including multiplication, division, arrays, fractions, measurement/data, area/perimeter, and geometry classification.
-- Topic summaries and links between prerequisites and next steps.
+- Pizza Plaza (`3.ANR.7`): equal parts, unit fractions, number-line placement,
+  equivalent fractions, and comparisons.
+- Number Skyline (`3.ANR.1`, `3.ANR.2`, `3.ANR.6`): place value to 10,000,
+  expanded form, addition/subtraction within 1,000, and estimation.
+- Reuse the mission engine and strategy cards; add visual models for fraction
+  strips and base-ten blocks.
 
-**Exit condition:** Every Grade 3 domain has at least one launchable activity, with the major launch focus (multiplication/division) more than one activity deep.
+**Exit condition:** Both districts have launchable missions that use the same
+strategy → model → solve → explain loop.
 
-### Phase 4 — Grade 4 and Grade 5 expansion
-
-**Deliverables**
-
-- Grade 4 operations/place value, fractions/decimals, measurement/data, and geometry activities.
-- Grade 5 expressions/patterns, decimals, fractions, volume/data, and coordinate-plane/shape activities.
-- Difficulty labels, optional review, and stretch problems.
-- Grade and domain navigation remains understandable on touch screens.
-
-**Exit condition:** Each Grade 4 and Grade 5 domain has launchable content, and all entries identify their standards alignment and learning objective.
-
-### Phase 5 — Curiosity Lab and polish
+### Phase 3 — Measurement, geometry, and data
 
 **Deliverables**
 
-- Carefully scaffolded variables/patterns enrichment, separate from Grade 3–5 curriculum.
-- Content and accessibility review with parent/child feedback.
-- Sound and reduced-motion settings, empty/loading/error states, and performance cleanup.
-- Deployment guide and a stable release tag.
+- Builder's Block (`3.SGMR.3`): area by tiling, splitting rectangles, perimeter,
+  and unknown sides.
+- Clock Tower (`3.SGMR.2`): time intervals and customary measurement.
+- Shape Hideout (`3.SGMR.1`): lines, angles, and quadrilateral classification.
+- Daily Bugle Data Desk (`3.RD.1`): survey, frequency table or scaled graph,
+  conclusions, and predictions.
 
-**Exit condition:** Enrichment is plainly labeled, the core curriculum is still the main menu focus, and the parent can deploy a new release by following the README.
+**Exit condition:** Every Grade 3 standard strand has at least one launchable
+district, with Web Warehouse remaining the deepest.
 
-## 4. First release scope
+### Later — Family and classroom features
 
-To keep the first hosted version meaningful without waiting for all three grades, target one polished playable slice plus a breadth sample:
+**Deliverables**
 
-1. Grade 3 multiplication: array/equal-group adventure (complete vertical slice).
-2. Grade 3 division: sharing/grouping activity.
-3. Grade 3 fractions: visual number-line or area model.
-4. Geometry: shape classification with movable examples.
-5. Measurement: area/perimeter or time challenge.
-6. Place value/operations: base-ten visual challenge.
+- Multiple local player profiles and a team view.
+- Parent approval and a COPPA-aware account plan before any cloud feature.
+- A weekly Saturday challenge that celebrates effort, not rank.
+- Optional read-aloud, sound settings, and progress export/import.
 
-The curriculum browser can show the full standards map from the beginning, but mark unbuilt topics **Coming soon** rather than presenting empty screens as finished lessons.
+**Exit condition:** Family features remain optional, privacy-reviewed, and do not
+change the core no-timer learning loop.
 
-## 5. Content production workflow
+## 6. Content production workflow
 
-For each activity:
+For each mission:
 
-1. Select an exact grade/domain standard anchor from the California standards.
-2. State one measurable learning objective in child-friendly language.
+1. Anchor it to an exact 2026 NC standard code.
+2. State one measurable objective in child-friendly language.
 3. Choose the concrete representation that best expresses the concept.
 4. Write a worked example, misconception-aware hints, and feedback for likely errors.
-5. Define problem generation bounds and a clear answer validator.
-6. Review language, number range, accessibility, and whether a child can act without adult explanation.
-7. Add a small set of examples and inspect the activity manually before release.
+5. Define number bounds and a clear answer validator.
+6. Review language, number range, accessibility, and whether a child can act
+   without adult explanation.
+7. Play the mission manually on a tablet-sized viewport before release.
 
-Keep “practice fluency” distinct from a timed speed test. Use accuracy, strategy, and persistence as the progress signals.
+Keep "practice fluency" distinct from a timed speed test. Use accuracy, strategy,
+explanation, and persistence as the progress signals.
 
-## 6. Design and interaction guidelines
+## 7. Design and interaction guidelines
 
-- Use a consistent layout: goal, model/work area, answer/action area, hint/help, and progress indicator.
-- Put the math model at the center of the screen; avoid decorative animation that competes with it.
-- Reveal concepts in steps. Example for division: equal sharing objects first, then groups, then a related multiplication fact.
-- Keep reward animations brief. Provide a reduced-motion alternative.
-- Avoid failure states, lives, and public rankings. Celebrate a useful strategy and recovery after a mistake.
+- Use a consistent layout: goal, model/work area, answer/action area, hint/help,
+  and progress indicator.
+- Put the math model at the center of the screen; avoid decorative animation that
+  competes with it.
+- Reveal concepts in steps: equal groups first, then arrays, then a related fact.
+- Keep reward animation brief and provide a reduced-motion alternative.
+- Avoid failure states, lives, and public rankings. Celebrate a useful strategy and
+  recovery after a mistake.
 - Use touch-sized targets and keyboard alternatives for all essential actions.
-- Make it possible to leave an activity and return to the curriculum without losing saved progress.
+- Let the learner leave a mission and return to the district without losing saved
+  progress.
 
-## 7. GitHub Pages deployment plan
+## 8. GitHub Pages deployment plan
 
 1. Ensure all routes/assets work under a repository subpath, not only at `/`.
-2. Add a production build command and repository documentation for local preview.
-3. Configure GitHub Actions to build the static site on pushes to the chosen deployment branch and publish the build artifact to GitHub Pages.
+2. Build with `npm run build` (`tsc -b && vite build`).
+3. Configure GitHub Actions to build on pushes to `main` and publish `dist`.
 4. Set the Pages source to GitHub Actions in repository settings.
-5. Verify the deployed URL, asset paths, mobile layout, and local progress behavior on the hosted version.
-6. Document how to change the repository name/base path and how to roll back to a prior release.
+5. Verify the deployed URL, asset paths, tablet layout, and local progress.
+6. Document how to change the repository name/base path and how to roll back.
 
-Deployment should contain no API keys, analytics IDs, or secrets because the first release uses no backend service.
+Deployment contains no API keys, analytics IDs, or secrets because the app uses no
+backend service.
 
-## 8. Risks and mitigations
+## 9. Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|
-| Curriculum scope becomes too large before anything is playable | Ship the multiplication vertical slice and a small breadth sample; show clear coming-soon states |
-| Rewards turn into speed pressure | Reward practice and strategies; keep timers optional and outside mastery estimates |
-| Abstract or incorrect content progression | Map lessons to California standards; use visual models and prerequisite links; review each activity against its stated objective |
-| Local progress disappears across browsers/devices | State storage behavior in parent view; defer import/export or sync until after the core release |
-| Touch or keyboard users cannot complete interactions | Provide non-drag input methods, visible focus, semantic controls, and manual accessibility review |
-| Broad standards mapping gives a false impression of complete coverage | Distinguish planned topics from implemented lessons and provide an explicit coverage status |
-| Polynomial content confuses grade expectations | Keep advanced algebra in an optional, separate enrichment area and label it beyond Grades 3–5 |
+| Curriculum scope grows before anything is playable | Ship one complete district; mark the rest *Coming soon* |
+| Rewards turn into speed pressure | Award only effort signals; never add timers to mastery |
+| Abstract or incorrect content progression | Map every mission to a standard; use visual models and review each objective |
+| Local progress disappears across browsers/devices | State storage behavior in the parent view; defer sync until after the core release |
+| Touch or keyboard users cannot complete interactions | Provide tap/keyboard paths, visible focus, semantic controls, and manual review |
+| Standards wording changes before adoption | Confirm exact 2026 NC wording against the adopted crosswalk before locking content |
+| Licensed character becomes a constraint | Keep the city/theme layer swappable from the content layer |
 
-## 9. Definition of done for a topic
+## 10. Definition of done for a mission
 
-A topic is ready to publish when it has:
+A mission is ready to publish when it has:
 
-- Grade/domain/standard tags and a clear learning objective.
+- A standard code, district, and a clear learning objective.
 - A short introduction and an accurate visual model.
-- A meaningful sequence of varied questions with working validation.
-- At least two useful hint levels and an explanatory response to common errors.
-- Retry and exit behavior, completion summary, and local progress updates.
+- A meaningful sequence of varied challenges with working validation.
+- At least two useful strategy paths and a free hint.
+- An explanation step and feedback for common errors.
+- Retry and exit behavior, a completion summary, and local progress updates.
 - Keyboard and touch paths for every core interaction.
-- Reduced-motion behavior and a manual pass at phone and desktop widths.
+- Reduced-motion behavior and a manual pass at tablet width.
 
-## 10. Immediate next steps
+## 11. Immediate next steps
 
-1. Create or inspect the GitHub repository and confirm its existing stack and repository name.
-2. Translate these documents into initial issues: app shell, curriculum data model, multiplication slice, progress storage, and Pages deployment.
-3. Sketch the four primary screens and agree on a visual direction.
-4. Implement and review the Grade 3 multiplication slice before scaling content production.
+1. Verify Phase 1 on a tablet-sized viewport and fix any layout issues.
+2. Confirm the exact 2026 NC standard wording against the adopted crosswalk.
+3. Start Phase 2 content for Pizza Plaza and Number Skyline.
+4. Add a small content test harness for generated challenges (bounds and answers).

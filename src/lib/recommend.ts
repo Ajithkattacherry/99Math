@@ -1,35 +1,33 @@
+import type { Mission } from "../data/missions";
+import { builtMissions } from "../data/missions";
 import type { ProgressState } from "./progress";
-import { getProgress } from "./progress";
-import { TOPICS, type Topic } from "../data/topics";
+import { getMissionProgress } from "./progress";
 
 /**
- * Transparent, non-locking practice recommendation.
- * Recommends a built topic the learner may benefit from next, based only on
- * local progress. Never hides or locks curriculum content.
+ * Transparent, non-locking recommendation. It prefers a mission already in
+ * progress, then the next unstarted mission in district order. It never hides
+ * or locks curriculum content.
  */
-export function recommendNextTopic(progress: ProgressState, topics: Topic[] = TOPICS): Topic | undefined {
-  const scored = topics
-    .filter((topic) => topic.status === "built")
-    .map((topic) => {
-      const state = getProgress(progress, topic.id);
-      let score = 0;
-      if (state.status === "completed") {
-        score += 10;
-      } else if (state.status === "in-progress") {
-        score += 6;
-      } else if (state.status === "not-started") {
-        score += 2;
-      }
-      if (topic.difficulty === "stretch") {
-        score -= 1;
-      }
-      if (topic.difficulty === "review") {
-        score += 1;
-      }
-      return { topic, score };
-    })
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score);
+export function recommendNextMission(progress: ProgressState): Mission | undefined {
+  const missions = builtMissions();
+  const inProgress = missions.find(
+    (mission) => getMissionProgress(progress, mission.id).status === "in-progress",
+  );
+  if (inProgress) {
+    return inProgress;
+  }
+  const notStarted = missions.find(
+    (mission) => getMissionProgress(progress, mission.id).status === "not-started",
+  );
+  return notStarted ?? missions[0];
+}
 
-  return scored[0]?.topic;
+export function lastPlayedMission(progress: ProgressState): Mission | undefined {
+  return builtMissions()
+    .map((mission) => ({
+      mission,
+      state: getMissionProgress(progress, mission.id),
+    }))
+    .filter((entry) => entry.state.lastPlayedAt !== null)
+    .sort((a, b) => (b.state.lastPlayedAt ?? 0) - (a.state.lastPlayedAt ?? 0))[0]?.mission;
 }
