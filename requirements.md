@@ -30,6 +30,9 @@ where Eythen practiced and where another explanation may help.
 - Keep content and visuals data-driven so new missions can be added without
   rewriting the game shell.
 - Reward effort only: new strategies, explanations, fixed mistakes, and completion.
+- Let one parent/guardian account manage separate learner profiles so each child
+  has an independent progress history and skill record. Children do not need
+  their own email or password.
 
 ### Non-goals
 
@@ -133,9 +136,12 @@ Each mission follows a repeatable loop:
 
 - Parent-controlled cross-device progress sync so the same player profile,
   mission history, points, and suit can be continued on a phone or tablet.
+- Separate learner profiles under the parent account, each with isolated local
+  and cloud progress, mission history, rewards, and skill-level signals.
 - Pizza Plaza and Number Skyline districts.
 - More visual models: fraction strips, number lines, and base-ten blocks.
-- Adaptive review that recommends previously missed concepts without hiding content.
+- Skill-adaptive challenges and review based on the selected child's own practice
+  history, without hiding grade-level content or rewarding speed.
 - Optional parent view with standards mapping and practice summaries.
 - Sound toggle and additional accessibility polish.
 
@@ -144,7 +150,7 @@ Each mission follows a repeatable loop:
 - Remaining districts: area/perimeter, time/measurement, geometry, and data.
 - 3D suit viewer: one glTF model per suit, loaded with Three.js, with drag to spin
   and pinch/scroll to zoom. Locked suits stay dark silhouettes.
-- Multiple local profiles and a team view.
+- Classroom/team views and family administration beyond individual child profiles.
 - A privacy and COPPA-aware review before adding child accounts, classroom
   features, or cloud data beyond the parent-controlled progress sync.
 - Weekly Saturday challenge that celebrates effort, not rank.
@@ -193,6 +199,19 @@ Phase 1 is acceptable when:
   and respects reduced motion.
 - A parent can follow the repository instructions to publish the static site on
   GitHub Pages.
+
+### Upcoming family profiles and adaptive challenges
+
+- One parent login can create and select a separate learner profile for each
+  child; children do not need separate email addresses or passwords.
+- Each child's progress, mission history, rewards, and skill signals stay isolated
+  across browsers and devices. Resetting one child's profile does not reset the
+  others.
+- Migration from the current single-profile model preserves its saved progress
+  and assigns it to one selected child profile.
+- Challenge recommendations use only the selected child's own practice results
+  and skill signals, stay within supported grade-level content, and never use
+  timers or speed scoring.
 
 ## 9. References
 

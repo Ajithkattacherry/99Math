@@ -29,6 +29,9 @@ local-only until a Supabase project and deployment settings are added. See
 [cross-device setup](./docs/cross-device-sync-setup.md) to enable it.
 The first sign-in on the original browser imports its saved progress; use the
 same browser profile and app address for that initial sync.
+Current sync supports one learner profile per parent account. Separate profiles
+for multiple children and skill-adaptive challenges are upcoming; each child's
+progress and challenge history will remain independent under the parent's login.
 
 Later phases add the remaining districts: fractions, place value, area/perimeter,
 time/measurement, geometry, and data.

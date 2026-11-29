@@ -16,7 +16,9 @@ implemented but an external service or device check remains.
 |---|---|---|
 | Phase 1: Web Warehouse missions and local progress | **Complete** | Eight missions; progress is saved in this browser. |
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
-| Cross-device progress sync | **Setup pending** | App integration and first-device local-progress import are implemented. Configure Supabase and verify on two devices before calling it live. |
+| Cross-device progress sync | **Setup pending** | App integration and first-device local-progress import are implemented for one learner. Multi-kid rollout needs separate child profiles first. |
+| Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
+| Skill-adaptive challenges | **Upcoming** | After child profiles, use each child's own practice history and skill signals to tailor challenge selection and review. |
 | Phase 2: Pizza Plaza and Number Skyline | **Upcoming** | No missions are built yet. |
 | Phase 3 districts and 3D suit viewer | **Upcoming** | Planned after Phase 2. |
 
@@ -36,7 +38,8 @@ latest verification state.
 - **Hosting:** GitHub Pages, static client-side application.
 - **Progress:** Versioned browser `localStorage` (`eythen-spider-quest:progress:v3`)
   with v2 migration. Local-only play remains available; optional parent sign-in
-  syncs account-owned snapshots across devices.
+  syncs the current single learner profile across devices. Separate child
+  profiles are upcoming and require a data-model migration.
 - **Motivation:** Effort-based web points only. **No timers, countdowns, speed
   bonuses, lives, or public rankings.**
 - **Theme:** Spider-Man City is a swappable skin over a generic city-district
@@ -173,6 +176,15 @@ keeps a local cache for play and recovery, then syncs the profile, mission
 history, points, and suit selection. The existing Progress screen is the
 progress view on every device.
 
+**Current limitation and next family step:** The present data model has one
+learner profile per parent account. The planned multi-child design keeps one
+parent login and gives each child a separate selectable learner profile with
+isolated progress. Children will not need separate login credentials. A schema
+and local-storage migration must preserve the current profile by assigning it to
+one child profile. For a household with multiple children, implement and verify
+these profiles before enabling live cloud sync; the current setup is single
+learner only.
+
 **Existing progress and refresh behavior:** On the original browser, the first
 parent sign-in saves the currently loaded local progress (including legacy v2
 progress) to that account and merges it with cloud progress. The session is
@@ -253,7 +265,8 @@ and the unlock logic behaves exactly as in Phase 1.
 
 **Deliverables**
 
-- Multiple local player profiles and a team view.
+- Classroom/team views and additional family administration beyond the planned
+  parent-managed child profiles.
 - A privacy and COPPA-aware review before adding child accounts, classroom
   features, or cloud data beyond the parent-controlled progress sync.
 - A weekly Saturday challenge that celebrates effort, not rank, and unlocks the

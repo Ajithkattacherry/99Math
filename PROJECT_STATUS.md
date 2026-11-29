@@ -1,9 +1,9 @@
 # Project Status
 
-**Last updated:** 2026-11-28
+**Last updated:** 2026-11-29
 
 **Current branch:** `main`
-**Current handoff:** Sync app code is implemented; Supabase setup and two-device verification remain.
+**Current handoff:** Single-learner sync code is implemented; Supabase setup and two-device verification remain. Multi-child profiles are the next product feature before a multi-kid rollout.
 
 ## Status at a glance
 
@@ -11,7 +11,9 @@
 |---|---|---|
 | **Complete** | Phase 1: Web Warehouse | Eight playable missions with strategies, visual models, hints, explanations, effort rewards, and browser-local progress. |
 | **Complete** | District-based suit collection | Seven suits; district completion unlocks suits. The weekly challenge suit awaits the future challenge feature. |
-| **Setup pending** | Cross-device progress sync | App code, database migration, and first-sign-in import of existing local progress are implemented. Configure Supabase and verify on two devices. |
+| **Setup pending** | Cross-device progress sync | App code, database migration, and first-sign-in import of existing local progress are implemented for one learner profile per parent account. |
+| **Upcoming** | Separate child profiles | Next before multi-kid cloud rollout: one parent login should manage each child's isolated progress profile. The current app has no child selector or per-child cloud partition yet. |
+| **Upcoming** | Skill-adaptive challenges | Planned after child profiles; challenge recommendations should use each child's own practice history and skill signals. |
 | **Upcoming** | Phase 2: fractions and number sense | Pizza Plaza and Number Skyline have no playable missions yet. |
 | **Upcoming** | Phase 3 districts and 3D suit viewer | Measurement, geometry, data, and 3D suit models remain planned. |
 
@@ -22,6 +24,18 @@ caches, per-device cloud snapshots, conflict-safe merge rules, reset propagation
 and a private progress record. The child does not enter an email or password.
 Once configured, the Progress screen shows the same mission history and rewards
 after sign-in on a phone, tablet, or computer.
+
+**Current scope:** One parent account currently stores one learner profile. It
+does not yet separate multiple children's progress. The planned family design is
+one parent sign-in with a selectable learner profile for each child; each profile
+will have its own mission history, rewards, and skill signals. Children's
+profiles will not need separate email addresses or passwords. Adding this will
+require a data-model migration; existing progress must be assigned to one child
+profile without loss.
+
+For a household with multiple children, implement and verify the child profiles
+before enabling live cloud sync; the current setup guide configures only one
+learner profile per parent account.
 
 On the browser that already has progress, first sign-in saves that local state
 to the parent account and merges it with cloud progress. Refreshing later restores
