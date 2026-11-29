@@ -22,6 +22,12 @@ standards** (`3.ANR`, `3.SGMR`, `3.RD`).
 - [x] Player-scoped progress saved in `localStorage`, with a parent reset.
 - [x] Tablet-first responsive layout with reduced-motion support.
 
+**Next feature — cross-device progress sync (upcoming):** progress currently lives
+in one browser. The planned update adds a parent-controlled sign-in and cloud
+backup so Eythen can resume the same profile on a phone or tablet. See
+[PROJECT_STATUS.md](./PROJECT_STATUS.md) for the current handoff status and
+[plan.md](./plan.md) for the feature requirements and setup dependencies.
+
 Later phases add the remaining districts: fractions, place value, area/perimeter,
 time/measurement, geometry, and data.
 

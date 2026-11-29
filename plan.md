@@ -5,6 +5,24 @@ GitHub-hosted application.
 **Approach:** Build one complete, polished district first, then expand the city
 using the same mission engine and content model.
 
+## Current feature status
+
+Status labels are **Complete**, **Upcoming**, and **In progress**. Complete means
+the implementation is in the repository and build/lint checks pass; upcoming
+means the work has not started. Manual device checks and external service setup
+are called out separately and do not count as complete until verified.
+
+| Feature | Status | Current state |
+|---|---|---|
+| Phase 1: Web Warehouse missions and local progress | **Complete** | Eight missions; progress is saved in this browser. |
+| District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
+| Cross-device progress sync | **Upcoming** | Planned below. Current progress does not follow a user between browsers or devices. |
+| Phase 2: Pizza Plaza and Number Skyline | **Upcoming** | No missions are built yet. |
+| Phase 3 districts and 3D suit viewer | **Upcoming** | Planned after Phase 2. |
+
+See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for a concise model handoff and the
+latest verification state.
+
 ## 1. Product decisions
 
 - **Learner:** Eythen, Grade 3.
@@ -142,6 +160,38 @@ Check the license on every downloaded model.
 **Exit condition:** Eythen can open the city, complete a full Web Warehouse
 mission, explain his thinking, see web points, unlock the Black Suit, and find the
 same progress after a reload.
+
+### Cross-device progress sync — Upcoming
+
+**Purpose:** Let Eythen continue the same player profile and let a parent review
+the same progress from a phone, tablet, or computer.
+
+**Planned approach:** Supabase Auth email one-time-password or magic-link sign-in
+for the parent, with one private progress record per signed-in family account.
+The app will keep its local cache for play and recovery, then sync the profile,
+mission history, points, and suit selection after sign-in. The existing Progress
+screen remains the progress view on every device.
+
+**Privacy and reliability requirements**
+
+- The parent signs in; the child does not need to enter an email or password.
+- Only the signed-in account can read or change its progress record, enforced by
+  database row-level security.
+- Keep local progress available while offline and restore synced progress after
+  sign-in on another device.
+- Merge progress from separate devices without losing completed missions or
+  awarding the same effort reward twice.
+- Do not put service secrets in the repository. Keep public client configuration
+  separate from server-only keys.
+
+**External setup needed:** a Supabase project, email sign-in configuration,
+allowed redirect URLs for local and hosted app origins, a database migration, and
+the app's public project URL/key. The feature is not usable across devices until
+those settings are supplied and the deployed flow is checked on two devices.
+
+**Exit condition:** A parent can sign in on two devices, see the same profile and
+mission history on both, make progress on either device, and recover that progress
+after reload or offline play without duplicate point awards.
 
 ### Phase 2 — Fractions and number sense
 

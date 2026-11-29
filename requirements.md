@@ -1,6 +1,6 @@
 # Eythen's Spider-Man Math Quest — Product Requirements
 
-**Status:** Phase 1 implemented
+**Status:** Phase 1 implemented locally; cross-device sync is upcoming
 **Audience:** Parent, designer, and implementation team
 **Learner:** Eythen, Grade 3
 **Target:** A tablet-first, browser-based math adventure hosted as a static site on
@@ -131,6 +131,8 @@ Each mission follows a repeatable loop:
 
 ### P1 — Next releases
 
+- Parent-controlled cross-device progress sync so the same player profile,
+  mission history, points, and suit can be continued on a phone or tablet.
 - Pizza Plaza and Number Skyline districts.
 - More visual models: fraction strips, number lines, and base-ten blocks.
 - Adaptive review that recommends previously missed concepts without hiding content.
