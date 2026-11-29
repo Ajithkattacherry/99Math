@@ -16,7 +16,7 @@ are called out separately and do not count as complete until verified.
 |---|---|---|
 | Phase 1: Web Warehouse missions and local progress | **Complete** | Eight missions; progress is saved in this browser. |
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
-| Cross-device progress sync | **Upcoming** | Planned below. Current progress does not follow a user between browsers or devices. |
+| Cross-device progress sync | **In progress** | Implementation underway. Current progress does not follow a user between browsers or devices yet. |
 | Phase 2: Pizza Plaza and Number Skyline | **Upcoming** | No missions are built yet. |
 | Phase 3 districts and 3D suit viewer | **Upcoming** | Planned after Phase 2. |
 
@@ -161,7 +161,7 @@ Check the license on every downloaded model.
 mission, explain his thinking, see web points, unlock the Black Suit, and find the
 same progress after a reload.
 
-### Cross-device progress sync — Upcoming
+### Cross-device progress sync — In progress
 
 **Purpose:** Let Eythen continue the same player profile and let a parent review
 the same progress from a phone, tablet, or computer.

@@ -1,6 +1,6 @@
 # Eythen's Spider-Man Math Quest — Product Requirements
 
-**Status:** Phase 1 implemented locally; cross-device sync is upcoming
+**Status:** Phase 1 implemented locally; cross-device sync is in progress
 **Audience:** Parent, designer, and implementation team
 **Learner:** Eythen, Grade 3
 **Target:** A tablet-first, browser-based math adventure hosted as a static site on
