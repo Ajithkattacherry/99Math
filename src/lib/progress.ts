@@ -39,6 +39,8 @@ export interface ProgressState {
   version: 2;
   profile: PlayerProfile;
   webPoints: number;
+  /** Reserved for Saturday challenges; the weekly suit unlocks at 1. */
+  weeklyChallengeCompletions: number;
   missions: Record<string, MissionProgress>;
 }
 
@@ -74,6 +76,7 @@ export function createEmptyProgress(): ProgressState {
     version: PROGRESS_VERSION,
     profile: defaultProfile(),
     webPoints: 0,
+    weeklyChallengeCompletions: 0,
     missions: {},
   };
 }
@@ -112,8 +115,16 @@ function normalizeProfile(value: unknown): PlayerProfile {
     return defaultProfile();
   }
   const record = value as Partial<PlayerProfile>;
+  // The old point-based "stealth" suit was replaced by the Black Suit, which
+  // now unlocks by finishing the Web Warehouse. Fall back safely to classic.
   const suit: SuitId =
-    record.suit === "stealth" || record.suit === "iron" || record.suit === "classic"
+    record.suit === "black" ||
+    record.suit === "iron" ||
+    record.suit === "classic" ||
+    record.suit === "miles" ||
+    record.suit === "future-foundation" ||
+    record.suit === "golden" ||
+    record.suit === "weekly"
       ? record.suit
       : "classic";
   return {
@@ -143,6 +154,7 @@ export function loadProgress(): ProgressState {
       version: PROGRESS_VERSION,
       profile: normalizeProfile(parsed.profile),
       webPoints: numberOrZero(parsed.webPoints),
+      weeklyChallengeCompletions: numberOrZero(parsed.weeklyChallengeCompletions),
       missions,
     };
   } catch {
@@ -292,6 +304,17 @@ export function completeMission(state: ProgressState, missionId: string): Progre
     lastPlayedAt: Date.now(),
   }));
   return addPoints(next, WEB_POINTS.missionComplete);
+}
+
+/**
+ * Record a completed Saturday challenge. No weekly challenge UI exists yet;
+ * this keeps the weekly suit's unlock rule ready for the later phase.
+ */
+export function recordWeeklyChallenge(state: ProgressState): ProgressState {
+  return {
+    ...state,
+    weeklyChallengeCompletions: state.weeklyChallengeCompletions + 1,
+  };
 }
 
 export function updateProfile(

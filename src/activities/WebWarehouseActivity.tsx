@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import AnswerInput from "../components/AnswerInput";
 import ExplanationStep from "../components/ExplanationStep";
 import StrategyPicker from "../components/StrategyPicker";
+import SuitModel from "../components/SuitModel";
 import VisualModel from "../components/VisualModel";
 import type { Mission } from "../data/missions";
 import type { ProgressState } from "../lib/progress";
@@ -15,9 +16,10 @@ import {
   recordMistakeFixed,
   recordStrategy,
 } from "../lib/progress";
-import { WEB_POINTS, nextUnlock } from "../lib/rewards";
+import { SUITS, WEB_POINTS } from "../lib/rewards";
 import type { StrategyId } from "../lib/strategies";
 import { STRATEGY_BY_ID } from "../lib/strategies";
+import { nextSuit, suitStatus } from "../lib/suits";
 import {
   generateMissionChallenges,
   getStrategyHint,
@@ -75,12 +77,24 @@ export default function WebWarehouseActivity({
   const [explanationAwarded, setExplanationAwarded] = useState(false);
   const [session, setSession] = useState<SessionStats>(EMPTY_SESSION);
   const [startPoints, setStartPoints] = useState(progress.webPoints);
+  const [districtWasComplete, setDistrictWasComplete] = useState(false);
 
   const missionProgress = getMissionProgress(progress, mission.id);
   const challenge = challenges[Math.min(index, challenges.length - 1)];
   const isLast = index === challenges.length - 1;
   const earned = Math.max(0, progress.webPoints - startPoints);
-  const next = nextUnlock(progress.webPoints);
+  const districtReward = SUITS.find(
+    (suit) =>
+      suit.unlock.type === "district" && suit.unlock.districtId === mission.districtId,
+  );
+  const districtRewardStatus = districtReward
+    ? suitStatus(districtReward, progress)
+    : null;
+  const districtJustCompleted =
+    !!districtReward &&
+    !districtWasComplete &&
+    !!districtRewardStatus?.unlocked;
+  const nextSuitInfo = nextSuit(progress);
 
   function resetChallenge() {
     setValue("");
@@ -98,6 +112,7 @@ export default function WebWarehouseActivity({
     setIndex(0);
     setSession(EMPTY_SESSION);
     setStartPoints(progress.webPoints);
+    setDistrictWasComplete(!!districtRewardStatus?.unlocked);
     resetChallenge();
     onProgressUpdate((current) => beginMission(current, mission.id));
   }
@@ -281,12 +296,22 @@ export default function WebWarehouseActivity({
           <p className="muted">
             Total web points: <strong>{progress.webPoints}</strong>
           </p>
-          {next ? (
+          {districtJustCompleted && districtReward ? (
+            <div className="suit-unlocked-banner">
+              <SuitModel suit={districtReward} size="small" />
+              <div>
+                <strong>Suit unlocked: {districtReward.name}!</strong>
+                <small>Visit your hero page to wear it.</small>
+              </div>
+            </div>
+          ) : null}
+          {nextSuitInfo ? (
             <p className="muted small">
-              Next unlock: <strong>{next.name}</strong> — {next.remaining} more points.
+              Next suit: <strong>{nextSuitInfo.suit.name}</strong> —{" "}
+              {nextSuitInfo.status.label}.
             </p>
           ) : (
-            <p className="muted small">All suits and gadgets unlocked. Amazing work!</p>
+            <p className="muted small">All suits unlocked. Amazing work!</p>
           )}
           <div className="row">
             <button type="button" className="button" onClick={playAgain}>

@@ -17,7 +17,8 @@ standards** (`3.ANR`, `3.SGMR`, `3.RD`).
   equal groups, arrays, decomposing a factor, multiples of ten, fair share,
   grouping, fact families, and fluency.
 - [x] Strategy picker, visual models, free hints, retry, and an explain-your-thinking step.
-- [x] Effort-based rewards: web points, suits, and gadgets. **No timers or speed races.**
+- [x] Effort-based web points and gadgets. **No timers or speed races.**
+- [x] Hero page with 7 suits that unlock by finishing districts.
 - [x] Player-scoped progress saved in `localStorage`, with a parent reset.
 - [x] Tablet-first responsive layout with reduced-motion support.
 
@@ -34,6 +35,29 @@ time/measurement, geometry, and data.
 
 Wrong answers are information, not failure. A hint is always free, and a wrong
 answer suggests trying a different strategy.
+
+## Hero suits and 3D models
+
+Suits unlock by finishing districts, not by speed or points:
+
+| Suit | Unlocked by |
+|---|---|
+| Classic Red and Blue | Starting suit |
+| Black Suit | Finish Web Warehouse |
+| Iron Spider | Finish Pizza Plaza |
+| Miles-Style Stealth Suit | Finish Builder's Block |
+| Future Foundation White Suit | Finish Number Skyline |
+| Golden Hero Suit | Finish every district |
+| Weekly Challenge Suit | Complete a Saturday challenge (later phase) |
+
+Locked suits appear as dark silhouettes with their unlock condition and progress.
+Phase 1 uses flat art in the same slot a 3D model will occupy. After Phase 3, each
+suit can load a **glTF** model with **Three.js** for drag-to-spin and pinch/scroll
+zoom, without changing the unlock logic or card layout.
+
+**Licensing:** Spider-Man and related characters are licensed. Any 3D model is for
+Eythen's private use only unless you have a license that allows publishing or
+selling it. Check the license on every model you download.
 
 ## Why this exists
 
@@ -81,7 +105,7 @@ src/
   activities/       Mission engine (WebWarehouseActivity)
   components/       Visual models, strategy picker, explanation step, answer input
   data/             Standards, districts, and mission catalog
-  lib/              Progress storage, challenge generation, strategies, rewards, navigation
+  lib/              Progress storage, challenge generation, strategies, suit unlocks, rewards, navigation
   screens/          City map, district, activity, progress, and profile screens
 docs/               Source development plan and design notes
 ```

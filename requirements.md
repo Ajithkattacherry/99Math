@@ -98,6 +98,19 @@ Each mission follows a repeatable loop:
 - Clear the strategy choice after a wrong answer so a different strategy can be tried.
 - Never use countdowns or speed pressure.
 
+### Rewards and suits
+
+- Award web points only for effort: a new strategy, an explanation, a fixed
+  mistake, and mission completion. Replays do not re-award the same points.
+- Unlock suits by finishing districts (or a future Saturday challenge), never by
+  speed.
+- Show locked suits as dark silhouettes with the requirement and a progress bar.
+- Let the learner choose any unlocked suit from the hero page.
+- Keep the suit art in one slot so flat art can be replaced by a glTF/Three.js
+  model without changing unlock logic or layout.
+- Respect the character license: models are for private use only unless licensed
+  for publication.
+
 ## 6. Functional requirements
 
 ### P0 — Phase 1 (implemented)
@@ -108,7 +121,10 @@ Each mission follows a repeatable loop:
 - Adaptive visual models for groups, arrays, ten-rods, sharing, grouping, and fact
   families.
 - Free hints, retry, explanation step, and mission summary.
-- Effort-based web points, suits, and gadgets.
+- Effort-based web points and gadgets.
+- Hero page with seven suits that unlock by finishing districts, plus locked
+  silhouettes with their requirement and progress. Flat art in Phase 1; a 3D
+  viewer follows Phase 3.
 - Player-scoped local progress with resume and parent reset.
 - Tablet-first responsive layout, keyboard-operable controls, and reduced motion.
 - GitHub Pages-compatible static build and documented deployment.
@@ -124,6 +140,8 @@ Each mission follows a repeatable loop:
 ### P2 — Later
 
 - Remaining districts: area/perimeter, time/measurement, geometry, and data.
+- 3D suit viewer: one glTF model per suit, loaded with Three.js, with drag to spin
+  and pinch/scroll to zoom. Locked suits stay dark silhouettes.
 - Multiple local profiles and a team view.
 - Parent approval and a COPPA-aware plan before any cloud feature.
 - Weekly Saturday challenge that celebrates effort, not rank.
@@ -157,6 +175,8 @@ Phase 1 is acceptable when:
   hints, supports retry, and ends with an explanation step and summary.
 - Web points are awarded for strategies, explanations, fixed mistakes, and
   completion — never for speed.
+- Finishing all Web Warehouse missions unlocks the Black Suit, and the hero page
+  lets Eythen wear it.
 - Refreshing or reopening the site preserves progress, and the parent can reset it.
 - The site works at tablet width, supports keyboard use for primary interactions,
   and respects reduced motion.

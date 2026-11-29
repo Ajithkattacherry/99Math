@@ -57,8 +57,11 @@ the strategy choice so the learner can try a different approach.
   icons, and short descriptions.
 - **Progress service:** `src/lib/progress.ts` owns the versioned v2 schema, point
   awards, mission state, and reset behavior.
-- **Rewards:** `src/lib/rewards.ts` defines web-point values, suits, gadgets, and
-  unlock thresholds. Nothing depends on time.
+- **Rewards:** `src/lib/rewards.ts` defines web-point values, the suit catalog,
+  gadget thresholds, and the flat-art suit slot. `src/lib/suits.ts` owns the
+  district-completion unlock rules. Nothing depends on time.
+- **Suit art:** `src/components/SuitModel.tsx` renders flat art now and is the
+  single place a glTF/Three.js viewer will replace later.
 - **Visual layer:** DOM/CSS models (groups, arrays, ten-rods, share piles, fact
   families) with text labels, semantic controls, and reduced-motion support.
 
@@ -93,7 +96,32 @@ type Mission = {
 | Shape Hideout | Geometry | 3.SGMR.1 | 3 |
 | Daily Bugle Data Desk | Reasoning with data | 3.RD.1 | 3 |
 
-## 5. Work phases and deliverables
+## 5. Hero suits
+
+Suits unlock by finishing districts (or a future Saturday challenge), never by
+speed or a timer. Locked suits show as dark silhouettes with the requirement and a
+progress bar, so there is always a next goal.
+
+| Suit | Unlocked by | Math tie-in |
+|---|---|---|
+| Classic Red and Blue | Starting suit | Welcome mission |
+| Black Suit | Finish Web Warehouse | Multiplication and division |
+| Iron Spider | Finish Pizza Plaza | Fractions |
+| Miles-Style Stealth Suit | Finish Builder's Block | Area and perimeter |
+| Future Foundation White Suit | Finish Number Skyline | Place value |
+| Golden Hero Suit | Finish every district | Whole map lit up |
+| Weekly Challenge Suit | Complete a Saturday challenge | Rotates each week |
+
+Phase 1 ships the suit page, unlock system, and flat art in a fixed suit slot.
+After Phase 3, that slot loads a single **glTF** model per suit with **Three.js**:
+drag to spin, pinch or scroll to zoom, and locked suits stay dark silhouettes. The
+unlock logic and card layout do not change.
+
+**Licensing:** Spider-Man and related characters are licensed. Models are fine for
+Eythen's private use but cannot be shared publicly or sold without a license.
+Check the license on every downloaded model.
+
+## 6. Work phases and deliverables
 
 ### Phase 1 — Spider-Man City + Web Warehouse
 
@@ -104,13 +132,16 @@ type Mission = {
   multiples of ten, fair share, grouping, fact families, and fluency.
 - Strategy picker, adaptive visual models, free hints, retry, and an
   explain-your-thinking step.
-- Effort-based web points, suits, and gadgets.
+- Effort-based web points and gadgets.
+- Hero page with seven suits that unlock by finishing districts, shown as locked
+  silhouettes with their requirement and progress. Flat art first; the 3D viewer
+  arrives after Phase 3.
 - Player-scoped progress with resume and parent reset.
 - Tablet-first layout, visible focus, and reduced motion.
 
 **Exit condition:** Eythen can open the city, complete a full Web Warehouse
-mission, explain his thinking, see web points, and find the same progress after a
-reload.
+mission, explain his thinking, see web points, unlock the Black Suit, and find the
+same progress after a reload.
 
 ### Phase 2 — Fractions and number sense
 
@@ -140,19 +171,32 @@ strategy → model → solve → explain loop.
 **Exit condition:** Every Grade 3 standard strand has at least one launchable
 district, with Web Warehouse remaining the deepest.
 
+### Phase 4 — 3D suit viewer
+
+**Deliverables**
+
+- Add a glTF model per suit and load it in `SuitModel.tsx` with Three.js.
+- Drag to spin; pinch or scroll to zoom; keyboard alternatives for both.
+- Locked suits render as dark silhouettes using the same model.
+- Lazy-load models and show the flat art while a model downloads.
+
+**Exit condition:** Eythen can open a suit, spin and zoom the model on a tablet,
+and the unlock logic behaves exactly as in Phase 1.
+
 ### Later — Family and classroom features
 
 **Deliverables**
 
 - Multiple local player profiles and a team view.
 - Parent approval and a COPPA-aware account plan before any cloud feature.
-- A weekly Saturday challenge that celebrates effort, not rank.
+- A weekly Saturday challenge that celebrates effort, not rank, and unlocks the
+  Weekly Challenge Suit.
 - Optional read-aloud, sound settings, and progress export/import.
 
 **Exit condition:** Family features remain optional, privacy-reviewed, and do not
 change the core no-timer learning loop.
 
-## 6. Content production workflow
+## 7. Content production workflow
 
 For each mission:
 
@@ -168,7 +212,7 @@ For each mission:
 Keep "practice fluency" distinct from a timed speed test. Use accuracy, strategy,
 explanation, and persistence as the progress signals.
 
-## 7. Design and interaction guidelines
+## 8. Design and interaction guidelines
 
 - Use a consistent layout: goal, model/work area, answer/action area, hint/help,
   and progress indicator.
@@ -182,7 +226,7 @@ explanation, and persistence as the progress signals.
 - Let the learner leave a mission and return to the district without losing saved
   progress.
 
-## 8. GitHub Pages deployment plan
+## 9. GitHub Pages deployment plan
 
 1. Ensure all routes/assets work under a repository subpath, not only at `/`.
 2. Build with `npm run build` (`tsc -b && vite build`).
@@ -194,7 +238,7 @@ explanation, and persistence as the progress signals.
 Deployment contains no API keys, analytics IDs, or secrets because the app uses no
 backend service.
 
-## 9. Risks and mitigations
+## 10. Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|
@@ -206,7 +250,7 @@ backend service.
 | Standards wording changes before adoption | Confirm exact 2026 NC wording against the adopted crosswalk before locking content |
 | Licensed character becomes a constraint | Keep the city/theme layer swappable from the content layer |
 
-## 10. Definition of done for a mission
+## 11. Definition of done for a mission
 
 A mission is ready to publish when it has:
 
@@ -219,7 +263,7 @@ A mission is ready to publish when it has:
 - Keyboard and touch paths for every core interaction.
 - Reduced-motion behavior and a manual pass at tablet width.
 
-## 11. Immediate next steps
+## 12. Immediate next steps
 
 1. Verify Phase 1 on a tablet-sized viewport and fix any layout issues.
 2. Confirm the exact 2026 NC standard wording against the adopted crosswalk.

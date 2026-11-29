@@ -5,7 +5,8 @@ import type { View } from "../lib/navigation";
 import type { ProgressState } from "../lib/progress";
 import { getMissionProgress } from "../lib/progress";
 import { lastPlayedMission, recommendNextMission } from "../lib/recommend";
-import { nextUnlock } from "../lib/rewards";
+import { SUITS } from "../lib/rewards";
+import { nextSuit, unlockedSuitCount } from "../lib/suits";
 
 interface CityMapScreenProps {
   progress: ProgressState;
@@ -20,7 +21,8 @@ export default function CityMapScreen({ progress, onNavigate }: CityMapScreenPro
       ? "Replay"
       : "Continue"
     : "Start";
-  const next = nextUnlock(progress.webPoints);
+  const nextSuitInfo = nextSuit(progress);
+  const suitsUnlocked = unlockedSuitCount(progress);
   const webMissions = missionsForDistrict("web-warehouse");
   const webCompleted = webMissions.filter(
     (mission) => getMissionProgress(progress, mission.id).status === "completed",
@@ -47,6 +49,12 @@ export default function CityMapScreen({ progress, onNavigate }: CityMapScreenPro
             </span>
             <small>Web Warehouse missions</small>
           </div>
+          <div className="hero-stat">
+            <span>
+              {suitsUnlocked}/{SUITS.length}
+            </span>
+            <small>suits unlocked</small>
+          </div>
         </div>
         <div className="hero-actions">
           {continueMission ? (
@@ -68,12 +76,14 @@ export default function CityMapScreen({ progress, onNavigate }: CityMapScreenPro
             My progress
           </button>
         </div>
-        {next ? (
+        {nextSuitInfo ? (
           <p className="hero-next">
-            Next unlock: <strong>{next.name}</strong> — {next.remaining} more points.
+            Next suit: <strong>{nextSuitInfo.suit.name}</strong> —{" "}
+            {nextSuitInfo.status.label}
+            {nextSuitInfo.status.detail ? ` (${nextSuitInfo.status.detail})` : ""}.
           </p>
         ) : (
-          <p className="hero-next">All suits and gadgets unlocked. Amazing work!</p>
+          <p className="hero-next">All suits unlocked. Amazing work!</p>
         )}
       </section>
 

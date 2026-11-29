@@ -1,9 +1,12 @@
 import type { CSSProperties } from "react";
+import SuitModel from "../components/SuitModel";
 import { getDistrict } from "../data/districts";
 import { missionsForDistrict } from "../data/missions";
 import type { View } from "../lib/navigation";
 import type { ProgressState } from "../lib/progress";
 import { getMissionProgress } from "../lib/progress";
+import { SUITS } from "../lib/rewards";
+import { suitStatus } from "../lib/suits";
 
 interface DistrictScreenProps {
   districtId: string;
@@ -59,6 +62,11 @@ export default function DistrictScreen({
     missions[0];
 
   const accentStyle = { "--district-accent": district.accent } as CSSProperties;
+  const rewardSuit = SUITS.find(
+    (suit) =>
+      suit.unlock.type === "district" && suit.unlock.districtId === district.id,
+  );
+  const rewardStatus = rewardSuit ? suitStatus(rewardSuit, progress) : null;
 
   return (
     <section className="activity-page">
@@ -115,6 +123,28 @@ export default function DistrictScreen({
               </p>
             </div>
           )}
+          {rewardSuit && rewardStatus ? (
+            <div
+              className={`district-reward ${rewardStatus.unlocked ? "unlocked" : ""}`}
+            >
+              <SuitModel
+                suit={rewardSuit}
+                locked={!rewardStatus.unlocked}
+                size="small"
+              />
+              <div>
+                <strong>
+                  {rewardStatus.unlocked ? "Suit unlocked" : "District reward"}:{" "}
+                  {rewardSuit.name}
+                </strong>
+                <small>
+                  {rewardStatus.unlocked
+                    ? "Ready to wear on your hero page."
+                    : `${rewardStatus.label} · ${rewardStatus.detail}`}
+                </small>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 

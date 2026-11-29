@@ -1,9 +1,11 @@
+import SuitModel from "../components/SuitModel";
 import { DISTRICTS } from "../data/districts";
 import { builtMissions, missionsForDistrict } from "../data/missions";
 import type { View } from "../lib/navigation";
 import type { ProgressState } from "../lib/progress";
 import { getMissionProgress } from "../lib/progress";
-import { GADGETS, SUITS, isSuitUnlocked, nextUnlock } from "../lib/rewards";
+import { GADGETS, SUITS, nextGadgetUnlock } from "../lib/rewards";
+import { nextSuit, suitStatus } from "../lib/suits";
 
 interface ProgressScreenProps {
   progress: ProgressState;
@@ -31,7 +33,8 @@ export default function ProgressScreen({
     (mission) => getMissionProgress(progress, mission.id).status !== "not-started",
   );
   const suit = SUITS.find((item) => item.id === progress.profile.suit) ?? SUITS[0];
-  const next = nextUnlock(progress.webPoints);
+  const nextGadget = nextGadgetUnlock(progress.webPoints);
+  const nextSuitInfo = nextSuit(progress);
   const totalExplanations = built.reduce(
     (sum, mission) => sum + getMissionProgress(progress, mission.id).explainedChallenges.length,
     0,
@@ -59,24 +62,27 @@ export default function ProgressScreen({
       </div>
 
       <div className="card profile-summary">
-        <div
-          className="suit-preview"
-          style={{
-            background: `linear-gradient(135deg, ${suit.colors[0]}, ${suit.colors[1]})`,
-          }}
-          aria-hidden="true"
-        >
-          {progress.profile.nickname.slice(0, 1).toUpperCase()}
-        </div>
+        <SuitModel suit={suit} />
         <div className="profile-summary-copy">
           <h2>{progress.profile.nickname}</h2>
           <p className="muted">{suit.name}</p>
-          <p className="muted small">
-            {progress.webPoints} web points
-            {next
-              ? ` · ${next.remaining} more to unlock ${next.name}`
-              : " · all unlocks earned"}
-          </p>
+          <p className="muted small">{progress.webPoints} web points</p>
+          {nextSuitInfo ? (
+            <p className="muted small">
+              Next suit: <strong>{nextSuitInfo.suit.name}</strong> —{" "}
+              {nextSuitInfo.status.label}
+            </p>
+          ) : (
+            <p className="muted small">All suits unlocked.</p>
+          )}
+          {nextGadget ? (
+            <p className="muted small">
+              Next gadget: <strong>{nextGadget.name}</strong> —{" "}
+              {nextGadget.remaining} more points
+            </p>
+          ) : (
+            <p className="muted small">All gadgets unlocked.</p>
+          )}
         </div>
         <button
           type="button"
@@ -107,32 +113,48 @@ export default function ProgressScreen({
       </div>
 
       <div className="card">
-        <div className="section-title">Suits and gadgets</div>
+        <div className="section-title">Suits</div>
+        <p className="muted small">
+          Suits unlock by finishing districts. Flat art for now; 3D models arrive
+          after Phase 3.
+        </p>
         <div className="unlock-grid">
           {SUITS.map((item) => {
-            const unlocked = isSuitUnlocked(item, progress.webPoints);
+            const status = suitStatus(item, progress);
             return (
               <div
-                className={`unlock-card ${unlocked ? "" : "locked"}`}
+                className={`unlock-card ${status.unlocked ? "" : "locked"}`}
                 key={item.id}
               >
-                <span
-                  className="suit-swatch"
-                  style={{
-                    background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})`,
-                  }}
-                  aria-hidden="true"
-                />
+                <SuitModel suit={item} locked={!status.unlocked} size="small" />
                 <div>
                   <strong>{item.name}</strong>
                   <small>
-                    {unlocked ? item.description : `Unlock at ${item.unlockAt} points`}
+                    {status.unlocked
+                      ? item.description
+                      : `${status.label} · ${status.detail}`}
                   </small>
+                  {!status.unlocked && status.progress > 0 ? (
+                    <span className="suit-progress" aria-hidden="true">
+                      <span
+                        style={{ width: `${Math.round(status.progress * 100)}%` }}
+                      />
+                    </span>
+                  ) : null}
                 </div>
-                <span className="chip neutral">{unlocked ? "Unlocked" : "🔒"}</span>
+                <span className="chip neutral">
+                  {status.unlocked ? "Unlocked" : "🔒"}
+                </span>
               </div>
             );
           })}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="section-title">Gadgets</div>
+        <p className="muted small">Gadgets unlock with web points.</p>
+        <div className="unlock-grid">
           {GADGETS.map((gadget) => {
             const unlocked = progress.webPoints >= gadget.unlockAt;
             return (
