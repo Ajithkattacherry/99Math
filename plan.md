@@ -28,7 +28,7 @@ service setup remains.
 | Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
 | Skill-adaptive challenges | **Upcoming** | After child profiles, use each child's own practice history and skill signals to tailor challenge selection and review. |
 | Phase 2: Pizza Plaza and Number Skyline | **Complete** | Pizza Plaza has four `3.ANR.7` missions and Number Skyline has four `3.ANR.1`, `3.ANR.2`, and `3.ANR.6` missions, each with six Easy, Medium, and Hard challenges. |
-| Phase 3 districts and 3D suit viewer | **Upcoming** | Planned after Phase 2. |
+| Phase 3 districts and 3D suit viewer | **In progress** | Builder's Block added with 4 missions for `3.SGMR.3`. |
 
 See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for a concise model handoff and the
 latest verification state.
@@ -376,6 +376,5 @@ A mission is ready to publish when it has:
 2. Confirm the exact 2026 NC standard wording against the adopted crosswalk.
 3. Follow [the sync setup guide](./docs/cross-device-sync-setup.md), then verify
    progress on a phone and tablet after the Supabase project is configured.
-4. Phase 2 complete — Number Skyline and Pizza Plaza are both built and deployed.
-   Continue to Phase 3 districts and 3D suit viewer.
+4. Phase 3 underway — Builder's Block is built and deployed with 4 missions for `3.SGMR.3`. Continue with Clock Tower (`3.SGMR.2`) and Shape Hideout (`3.SGMR.1`).
 5. Add a small content test harness for generated challenges (bounds and answers).
