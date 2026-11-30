@@ -376,5 +376,6 @@ A mission is ready to publish when it has:
 2. Confirm the exact 2026 NC standard wording against the adopted crosswalk.
 3. Follow [the sync setup guide](./docs/cross-device-sync-setup.md), then verify
    progress on a phone and tablet after the Supabase project is configured.
-4. Start Phase 2 content for Pizza Plaza and Number Skyline.
+4. Phase 2 complete — Number Skyline and Pizza Plaza are both built and deployed.
+   Continue to Phase 3 districts and 3D suit viewer.
 5. Add a small content test harness for generated challenges (bounds and answers).
