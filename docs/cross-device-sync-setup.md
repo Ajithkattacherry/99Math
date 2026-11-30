@@ -2,7 +2,7 @@
 
 The app's sync code is ready for one learner profile per parent account. This
 guide connects it to Supabase and imports progress already saved in the browser
-where Aiden plays today. **If you plan to track multiple children, implement and
+where Eythen plays today. **If you plan to track multiple children, implement and
 verify the separate child profiles first; this version cannot keep multiple
 children's progress separate under one parent login.**
 

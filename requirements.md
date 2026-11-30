@@ -1,7 +1,8 @@
 # Spider-Man Math Quest — Product Requirements
 
-**Status:** Generic title and learner-name personalization are complete; sync
-is implemented, with device verification continuing
+**Status:** Generic title and learner-name personalization are complete; cloud
+sync is configured in the deployed build, with custom SMTP and two-device
+verification continuing
 **Audience:** Parent, designer, and implementation team
 **Learner:** Grade 3; the current profile defaults to Eythen and supports an
 editable hero name.

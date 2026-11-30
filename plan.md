@@ -18,7 +18,7 @@ implemented but an external service or device check remains.
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
 | Generic title and learner-name personalization | **Complete** | The product and browser titles are “Spider-Man Math Quest”; learner-facing greetings, district copy, and generated stories use the saved hero nickname. Eythen remains the default. Production build and lint pass. |
 | Easy, Medium, and Hard mission tiers | **Complete** | All eight playable missions now have six challenges at every level. Easy uses direct one-step work, Medium connects facts or adds an inference, and Hard combines multiple calculations. Progress is tracked separately by tier; older challenge records stay visible as an earlier set. Build and lint pass. Future districts receive the same structure as their missions are built. |
-| Cross-device progress sync | **Setup pending** | App integration and first-device local-progress import are implemented for one learner. Multi-kid rollout needs separate child profiles first. |
+| Cross-device progress sync | **Configured** | The deployed build includes the Supabase project URL and publishable key; parent email sign-in is available. App integration and first-device local-progress import are implemented for one learner. A two-device verification and multi-kid rollout (separate child profiles) remain. |
 | Free sign-in email delivery | **Setup pending** | The app now explains the Supabase email-rate-limit error and the dashboard setting to fix it. Resend SMTP is documented as the free provider option; project setup still requires a verified sending domain and API key in Supabase. Provider credentials stay out of the repository. |
 | Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
 | Skill-adaptive challenges | **Upcoming** | After child profiles, use each child's own practice history and skill signals to tailor challenge selection and review. |
@@ -176,7 +176,7 @@ Check the license on every downloaded model.
 mission, explain their thinking, see web points, unlock the Black Suit, and find
 the same progress after a reload.
 
-### Cross-device progress sync — Setup pending
+### Cross-device progress sync — Configured; verification pending
 
 **Purpose:** Let the learner continue the same player profile and let a parent review
 the same progress from a phone, tablet, or computer.
@@ -220,13 +220,11 @@ separate browser storage. No manual progress export is needed for this flow.
 - Do not put service secrets in the repository. Keep public client configuration
   separate from server-only keys.
 
-**External setup needed:** a Supabase project, email sign-in and delivery
-configuration (including a custom SMTP sender to avoid the built-in two-per-hour
-limit), allowed redirect URLs for local and hosted app origins, the
-database migration, and the app's public project URL/key. The feature is not
-usable across devices until those settings are supplied and the deployed flow is
-checked on two devices. See the
-[step-by-step setup guide](./docs/cross-device-sync-setup.md).
+**External setup status:** the deployed build now includes the Supabase project
+URL and publishable key, so parent email sign-in is available. Still confirm the
+allowed redirect URLs, apply the database migration, finish custom SMTP delivery
+(to avoid the built-in two-per-hour limit), and check the flow on two devices.
+See the [step-by-step setup guide](./docs/cross-device-sync-setup.md).
 
 **Free email sender:** The app does not send authentication email directly;
 Supabase Auth sends the link. A free SMTP provider must be configured in the
