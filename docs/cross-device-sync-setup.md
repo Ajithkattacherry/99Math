@@ -59,7 +59,11 @@ These are two separate settings:
    account or password.
 2. **Choose email delivery.** Supabase's built-in sender is a limited test
    service. It only sends to email addresses on your Supabase organization's
-   team and is currently limited to two messages per hour.
+   team and is currently limited to two messages per hour. If the app reports
+   `email rate limit exceeded`, the built-in sender may still be active. If you
+   already configured custom SMTP, check Supabase's **Authentication → Rate
+   Limits** and the provider's sending quota. Waiting or redeploying the
+   frontend does not configure a different sender.
 
 For a quick test, the built-in sender may be enough if the parent sign-in email
 is already on that Supabase team. If you want to sign in with a different family
@@ -74,11 +78,13 @@ SMTP is just the delivery service for the sign-in link; Supabase still handles
 the parent sign-in and account. See the [Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp)
 for setup details and current limits.
 
-**Example: Resend.** Resend has a free plan and supports Supabase SMTP. To use
-it for family email addresses, add a domain you own in Resend, add the DNS
-records Resend provides at your domain host, and wait for the domain to show as
-verified. Then create a Resend API key and enter these values in Supabase's SMTP
-settings:
+**Recommended free option: Resend SMTP.** Resend's free plan currently includes
+3,000 emails per month, capped at 100 per day. Sending sign-in links to family
+addresses requires a verified domain. If you do not already own a domain, domain
+registration may have a separate cost. First add a domain you own in Resend, add
+the DNS records Resend provides at your domain host, and wait for the domain to
+show as verified. Then create a Resend API key and enter these values in
+Supabase's SMTP settings:
 
 | Supabase setting | Resend value |
 |---|---|
@@ -91,7 +97,11 @@ settings:
 Keep the Resend API key in Supabase's SMTP settings only; do not put it in the
 app's source code or GitHub's `VITE_` secrets. Resend's [pricing](https://resend.com/pricing)
 and [SMTP connection details](https://resend.com/changelog/smtp-service) are
-subject to change. Registering a domain, if you need one, is a separate cost.
+subject to change. Supabase's default email rate limit is replaced only after
+the SMTP settings are saved and enabled. Supabase then applies its own default
+custom-SMTP rate limit (currently 30 emails per hour); adjust that in
+**Authentication → Rate Limits** only if needed. This setup is entirely in
+Supabase and Resend, so no frontend redeployment is needed after it is saved.
 
 ## 5. Copy the browser-safe project settings
 

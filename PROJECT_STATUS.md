@@ -3,7 +3,7 @@
 **Last updated:** 2026-11-29
 
 **Current branch:** `main`
-**Current handoff:** Reasoning-based Easy, Medium, and Hard tiers are complete for all eight playable Web Warehouse missions. Each level has six challenges; complexity progresses from direct one-step work to linked facts and multi-step problems. The Progress screen tracks each tier separately and preserves older challenge history as an earlier set. Build and lint pass. Generic product naming and learner-name personalization are complete. Single-learner sync is configured; phone sync and second-device email access are being verified. Multi-child profiles remain planned before a multi-kid rollout.
+**Current handoff:** Reasoning-based Easy, Medium, and Hard tiers are complete for all eight playable Web Warehouse missions. Each level has six challenges; complexity progresses from direct one-step work to linked facts and multi-step problems. The Progress screen tracks each tier separately and preserves older challenge history as an earlier set. Build and lint pass. Generic product naming and learner-name personalization are complete. The parent sign-in flow now explains email-rate-limit errors and where to configure SMTP. Resend's free SMTP setup is documented; the Supabase provider configuration is still pending and requires a verified sending domain and API key. Single-learner sync code is in place; cross-device setup is still pending. Multi-child profiles remain planned before a multi-kid rollout.
 
 ## Status at a glance
 
@@ -13,6 +13,7 @@
 | **Complete** | District-based suit collection | Seven suits; district completion unlocks suits. The weekly challenge suit awaits the future challenge feature. |
 | **Complete** | Generic title and learner-name personalization | Product and browser titles say “Spider-Man Math Quest”; the saved hero nickname personalizes greetings, district copy, and challenge stories. Eythen remains the default. Build and lint pass. |
 | **Complete** | Difficulty by reasoning complexity | All eight playable missions have six challenges in every tier. Easy is direct, Medium connects facts or requires an inference, and Hard uses linked multi-step calculations. Tier progress is separately tracked; the cloud badge continues to show sync state. Build and lint pass. Future districts receive these tiers as their missions are built. |
+| **Setup pending** | Free sign-in email delivery | The app now explains rate-limit errors and how to configure SMTP. Resend's free SMTP option is documented; a verified sending domain and API key still need to be configured in Supabase. No SMTP secret belongs in the repository. |
 | **Setup pending** | Cross-device progress sync | App code, database migration, and first-sign-in import of existing local progress are implemented for one learner profile per parent account. |
 | **Upcoming** | Separate child profiles | Next before multi-kid cloud rollout: one parent login should manage each child's isolated progress profile. The current app has no child selector or per-child cloud partition yet. |
 | **Upcoming** | Skill-adaptive challenges | Planned after child profiles; challenge recommendations should use each child's own practice history and skill signals. |
@@ -46,10 +47,17 @@ browser profile and website origin that hold the saved progress; localhost and
 the hosted site have separate browser storage. No manual export is needed.
 
 **Before it can be used across devices:** create/configure the Supabase project,
-set allowed app redirect URLs and email delivery, apply the database security
+set allowed app redirect URLs and custom SMTP email delivery, apply the database security
 migration, add the public project configuration to the deployment environment,
 and verify sync on two devices. Until then, progress remains local to each
 browser. Follow [the setup checklist](./docs/cross-device-sync-setup.md).
+
+Supabase's built-in email sender allows only two emails per hour. Custom SMTP
+must be saved in the Supabase project before it takes effect. Deploying a new
+frontend build will not change that project-level setting. The setup guide now
+documents Resend's free SMTP option; its free plan currently includes 3,000
+emails per month and 100 per day, and sending to arbitrary family addresses
+requires a verified domain. Keep its API key in Supabase only.
 
 ## Verification and handoff
 

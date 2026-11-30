@@ -19,6 +19,7 @@ implemented but an external service or device check remains.
 | Generic title and learner-name personalization | **Complete** | The product and browser titles are “Spider-Man Math Quest”; learner-facing greetings, district copy, and generated stories use the saved hero nickname. Eythen remains the default. Production build and lint pass. |
 | Easy, Medium, and Hard mission tiers | **Complete** | All eight playable missions now have six challenges at every level. Easy uses direct one-step work, Medium connects facts or adds an inference, and Hard combines multiple calculations. Progress is tracked separately by tier; older challenge records stay visible as an earlier set. Build and lint pass. Future districts receive the same structure as their missions are built. |
 | Cross-device progress sync | **Setup pending** | App integration and first-device local-progress import are implemented for one learner. Multi-kid rollout needs separate child profiles first. |
+| Free sign-in email delivery | **Setup pending** | The app now explains the Supabase email-rate-limit error and the dashboard setting to fix it. Resend SMTP is documented as the free provider option; project setup still requires a verified sending domain and API key in Supabase. Provider credentials stay out of the repository. |
 | Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
 | Skill-adaptive challenges | **Upcoming** | After child profiles, use each child's own practice history and skill signals to tailor challenge selection and review. |
 | Phase 2: Pizza Plaza and Number Skyline | **Upcoming** | No missions are built yet. |
@@ -220,11 +221,20 @@ separate browser storage. No manual progress export is needed for this flow.
   separate from server-only keys.
 
 **External setup needed:** a Supabase project, email sign-in and delivery
-configuration, allowed redirect URLs for local and hosted app origins, the
+configuration (including a custom SMTP sender to avoid the built-in two-per-hour
+limit), allowed redirect URLs for local and hosted app origins, the
 database migration, and the app's public project URL/key. The feature is not
 usable across devices until those settings are supplied and the deployed flow is
 checked on two devices. See the
 [step-by-step setup guide](./docs/cross-device-sync-setup.md).
+
+**Free email sender:** The app does not send authentication email directly;
+Supabase Auth sends the link. A free SMTP provider must be configured in the
+Supabase dashboard. The current guide uses Resend's free tier, which currently
+includes 3,000 emails per month with a 100-per-day limit. Sending to family
+addresses requires a verified domain; registering a domain may cost extra. Keep
+the Resend API key only in Supabase SMTP settings, never in app code, GitHub, or
+a `VITE_` variable. Deploying the app alone does not change the sender.
 
 **Exit condition:** A parent can import the original browser's existing progress
 on first sign-in, then sign in on a second device to see the same profile and

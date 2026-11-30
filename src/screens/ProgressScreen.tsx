@@ -75,6 +75,7 @@ export default function ProgressScreen({
         email={cloudSync.email}
         status={cloudSync.status}
         message={cloudSync.message}
+        messageIsError={cloudSync.messageIsError}
         onSendSignInLink={cloudSync.sendSignInLink}
         onSignOut={cloudSync.signOut}
       />

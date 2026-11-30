@@ -8,6 +8,7 @@ interface CloudSyncPanelProps {
   email: string | null;
   status: CloudSyncStatus;
   message: string | null;
+  messageIsError: boolean;
   onSendSignInLink: (email: string) => Promise<boolean>;
   onSignOut: () => Promise<void>;
 }
@@ -35,6 +36,7 @@ export default function CloudSyncPanel({
   email,
   status,
   message,
+  messageIsError,
   onSendSignInLink,
   onSignOut,
 }: CloudSyncPanelProps) {
@@ -114,7 +116,7 @@ export default function CloudSyncPanel({
       )}
 
       {message ? (
-        <p className={`sync-message ${status === "error" ? "error-text" : ""}`} role="status" aria-live="polite">
+        <p className={`sync-message ${messageIsError ? "error-text" : ""}`} role="status" aria-live="polite">
           {message}
         </p>
       ) : null}

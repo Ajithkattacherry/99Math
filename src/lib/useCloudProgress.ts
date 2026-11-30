@@ -29,6 +29,7 @@ export interface CloudProgressControls {
   email: string | null;
   status: CloudSyncStatus;
   message: string | null;
+  messageIsError: boolean;
   sendSignInLink: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
 }
@@ -43,6 +44,7 @@ export function useCloudProgress(
     cloudSyncConfigured ? "checking" : "local-only",
   );
   const [message, setMessage] = useState<string | null>(null);
+  const [messageIsError, setMessageIsError] = useState(false);
   const [readyUserId, setReadyUserId] = useState<string | null>(null);
   const progressRef = useRef(progress);
   const sessionRef = useRef<Session | null>(null);
@@ -80,6 +82,7 @@ export function useCloudProgress(
     syncInFlight.current = true;
     setStatus("syncing");
     setMessage(null);
+    setMessageIsError(false);
     try {
       const synced = await syncCloudProgress(
         userId,
@@ -98,6 +101,7 @@ export function useCloudProgress(
       if (sessionRef.current?.user.id === userId) {
         setStatus("error");
         setMessage(error instanceof Error ? error.message : "Progress could not sync.");
+        setMessageIsError(true);
       }
     } finally {
       syncInFlight.current = false;
@@ -133,6 +137,7 @@ export function useCloudProgress(
       setReadyUserId(null);
       setStatus(nextSession ? "syncing" : "signed-out");
       setMessage(null);
+      setMessageIsError(false);
     });
 
     void supabase.auth.getSession().then(({ data, error }) => {
@@ -142,6 +147,7 @@ export function useCloudProgress(
       if (error) {
         setStatus("error");
         setMessage(error.message);
+        setMessageIsError(true);
       }
       if (data.session) {
         activateLocalAccount(data.session.user.id);
@@ -215,6 +221,7 @@ export function useCloudProgress(
       return false;
     }
     setMessage("Sending a sign-in link…");
+    setMessageIsError(false);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
@@ -222,10 +229,17 @@ export function useCloudProgress(
       },
     });
     if (error) {
-      setMessage(error.message);
+      const isEmailRateLimit =
+        error.code === "over_email_send_rate_limit"
+        || error.message.toLowerCase().includes("email rate limit exceeded");
+      setMessage(isEmailRateLimit
+        ? "Email sending was rate-limited. Supabase’s built-in sender allows only two messages per hour. Configure custom SMTP in Supabase → Authentication → Emails → SMTP Settings. If SMTP is already enabled, check Authentication → Rate Limits and your provider quota. Deploying the app alone will not change these settings."
+        : error.message);
+      setMessageIsError(true);
       return false;
     }
     setMessage("Sign-in link sent. Open it on this device, then sign in on the other device too.");
+    setMessageIsError(false);
     return true;
   }, []);
 
@@ -236,9 +250,11 @@ export function useCloudProgress(
     const { error } = await supabase.auth.signOut();
     if (error) {
       setMessage(error.message);
+      setMessageIsError(true);
       setStatus("error");
     } else {
       setMessage("Signed out. This browser keeps its saved progress and stops syncing.");
+      setMessageIsError(false);
     }
   }, []);
 
@@ -249,6 +265,7 @@ export function useCloudProgress(
     email: session?.user.email ?? null,
     status,
     message,
+    messageIsError,
     sendSignInLink,
     signOut,
   };
