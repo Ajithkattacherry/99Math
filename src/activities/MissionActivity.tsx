@@ -18,6 +18,7 @@ import {
   recordMistakeFixed,
   recordStrategy,
 } from "../lib/progress";
+import { challengeIdPrefixForDifficulty } from "../lib/difficulty";
 import { SUITS, WEB_POINTS } from "../lib/rewards";
 import type { StrategyId } from "../lib/strategies";
 import { STRATEGY_BY_ID } from "../lib/strategies";
@@ -235,7 +236,30 @@ export default function MissionActivity({
 
   function goNext() {
     if (isLast) {
-      onProgressUpdate((current) => completeMission(current, mission.id));
+      // Check if all three tiers are complete (6/6 each)
+      const missionProgress = getMissionProgress(progress, mission.id);
+      let allComplete = true;
+      
+      for (const difficulty of DIFFICULTY_OPTIONS.map((d) => d.id)) {
+        const prefix = challengeIdPrefixForDifficulty({ id: mission.id, skill: mission.skill }, difficulty);
+        const solved = missionProgress.completedChallenges.filter((id) =>
+          id.startsWith(prefix),
+        ).length;
+        if (solved < challengeCountForDifficulty(mission, difficulty)) {
+          allComplete = false;
+          break;
+        }
+      }
+      
+  if (allComplete) {
+    onProgressUpdate((current) => completeMission(current, mission.id));
+  } else {
+    // Show feedback that all tiers must be completed first
+    setFeedback({
+      kind: "wrong",
+      message: "Complete all difficulty tiers (Easy, Medium, Hard) before finishing the mission.",
+    });
+  }
       setPhase("summary");
       return;
     }
