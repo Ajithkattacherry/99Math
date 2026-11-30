@@ -702,6 +702,67 @@ p {
   gap: 8px;
 }
 
+.difficulty-picker {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.difficulty-picker legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.difficulty-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.difficulty-option {
+  min-height: 116px;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 14px;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.difficulty-option:hover,
+.difficulty-option:focus-visible {
+  border-color: var(--primary);
+}
+
+.difficulty-option.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.difficulty-option strong {
+  color: var(--primary);
+}
+
+.difficulty-option span,
+.difficulty-option small {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.difficulty-option small {
+  font-weight: 700;
+}
+
 .intro-rules {
   text-align: left;
   margin: 0;
@@ -1199,6 +1260,13 @@ p {
 .summary-stat small {
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+.practice-tier-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .points-earned {
@@ -1869,6 +1937,14 @@ p {
 
   .summary-card .row .button {
     width: 100%;
+  }
+
+  .difficulty-options {
+    grid-template-columns: 1fr;
+  }
+
+  .difficulty-option {
+    min-height: 0;
   }
 }
 

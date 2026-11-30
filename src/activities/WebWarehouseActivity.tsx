@@ -22,9 +22,12 @@ import { STRATEGY_BY_ID } from "../lib/strategies";
 import { nextSuit, suitStatus } from "../lib/suits";
 import { personalizeLearnerText } from "../lib/learnerText";
 import {
+  challengeCountForDifficulty,
+  DIFFICULTY_OPTIONS,
   generateMissionChallenges,
   getStrategyHint,
   isCorrectAnswer,
+  type ChallengeDifficulty,
 } from "../lib/webWarehouse";
 
 interface WebWarehouseActivityProps {
@@ -62,9 +65,10 @@ export default function WebWarehouseActivity({
   onExit,
 }: WebWarehouseActivityProps) {
   const [roundSeed, setRoundSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
+  const [difficulty, setDifficulty] = useState<ChallengeDifficulty>("medium");
   const challenges = useMemo(
-    () => generateMissionChallenges(mission, roundSeed),
-    [mission, roundSeed],
+    () => generateMissionChallenges(mission, roundSeed, difficulty),
+    [mission, roundSeed, difficulty],
   );
   const [phase, setPhase] = useState<Phase>("intro");
   const [index, setIndex] = useState(0);
@@ -81,6 +85,9 @@ export default function WebWarehouseActivity({
   const [districtWasComplete, setDistrictWasComplete] = useState(false);
 
   const missionProgress = getMissionProgress(progress, mission.id);
+  const selectedTierProgress = missionProgress.completedChallenges.filter((id) =>
+    id.startsWith(`${mission.id}-${difficulty}-`),
+  ).length;
   const generatedChallenge = challenges[Math.min(index, challenges.length - 1)];
   const learnerName = progress.profile.nickname;
   const challenge = useMemo(
@@ -245,6 +252,32 @@ export default function WebWarehouseActivity({
           <h1>{mission.title}</h1>
           <p className="muted">{mission.objective}</p>
           <p className="story">{mission.intro}</p>
+          <fieldset className="difficulty-picker">
+            <legend className="section-title">Choose your level</legend>
+            <div className="difficulty-options">
+              {DIFFICULTY_OPTIONS.map((option) => {
+                const challengeCount = challengeCountForDifficulty(mission, option.id);
+                const solved = missionProgress.completedChallenges.filter((id) =>
+                  id.startsWith(`${mission.id}-${option.id}-`),
+                ).length;
+                return (
+                  <button
+                    type="button"
+                    className={`difficulty-option ${difficulty === option.id ? "selected" : ""}`}
+                    aria-pressed={difficulty === option.id}
+                    key={option.id}
+                    onClick={() => setDifficulty(option.id)}
+                  >
+                    <strong>{option.label}</strong>
+                    <span>{option.description}</span>
+                    <small>
+                      {challengeCount} challenges · {solved}/{challengeCount} solved
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           <div className="intro-strategies">
             <div className="section-title">Strategies you can try</div>
             <div className="chip-row">
@@ -260,9 +293,10 @@ export default function WebWarehouseActivity({
             <li>Hints are always free.</li>
             <li>Mistakes earn web points when you fix them.</li>
           </ul>
-          {missionProgress.status === "completed" ? (
+          {missionProgress.status === "completed" && selectedTierProgress === 0 ? (
             <p className="muted small">
-              You have completed this mission before. Replay it to try a new strategy.
+              You completed this mission before difficulty levels were added. Choose a
+              level to start tracking it separately.
             </p>
           ) : null}
           <button type="button" className="button" onClick={startMission}>
@@ -282,7 +316,7 @@ export default function WebWarehouseActivity({
           </div>
           <h1>Mission complete!</h1>
           <p className="muted">
-            {mission.title} · {mission.standards.join(" · ")}
+            {mission.title} · {DIFFICULTY_OPTIONS.find((item) => item.id === difficulty)?.label} level · {mission.standards.join(" · ")}
           </p>
           <div className="summary-grid">
             <div className="summary-stat">
@@ -348,7 +382,7 @@ export default function WebWarehouseActivity({
           ← Web Warehouse
         </button>
         <span className="activity-progress">
-          Challenge {index + 1} of {challenges.length}
+          {DIFFICULTY_OPTIONS.find((item) => item.id === difficulty)?.label} · Challenge {index + 1} of {challenges.length}
         </span>
         <span className="web-points-chip">⭐ {progress.webPoints} web points</span>
       </div>

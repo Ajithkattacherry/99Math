@@ -185,6 +185,8 @@ export function useCloudProgress(
     if (!userId || readyUserId !== userId) {
       return;
     }
+    setStatus("syncing");
+    setMessage(null);
     const timeout = window.setTimeout(() => void runSync(userId), 700);
     return () => window.clearTimeout(timeout);
   }, [progress, readyUserId, runSync, userId]);

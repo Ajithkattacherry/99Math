@@ -70,6 +70,89 @@ export interface Challenge {
   workedExample: string;
 }
 
+export type ChallengeDifficulty = "easy" | "medium" | "hard";
+
+export const DIFFICULTY_OPTIONS: {
+  id: ChallengeDifficulty;
+  label: string;
+  description: string;
+}[] = [
+  { id: "easy", label: "Easy", description: "Smaller numbers and practice facts." },
+  { id: "medium", label: "Medium", description: "More number combinations to solve." },
+  { id: "hard", label: "Hard", description: "Larger factors and trickier facts." },
+];
+
+interface DifficultySettings {
+  extraChallenges: number;
+  groupsMax: number;
+  factorMax: number;
+  arrayRowsMax: number;
+  arrayColumnsMax: number;
+  decomposeRowsMax: number;
+  decomposeColumnsMin: number;
+  decomposeColumnsMax: number;
+  tensMax: number;
+  inverseMax: number;
+  fluencyFactors: number[];
+  fluencyMultiplierMin: number;
+  fluencyMultiplierMax: number;
+}
+
+const DIFFICULTY_SETTINGS: Record<ChallengeDifficulty, DifficultySettings> = {
+  easy: {
+    extraChallenges: 0,
+    groupsMax: 4,
+    factorMax: 5,
+    arrayRowsMax: 4,
+    arrayColumnsMax: 5,
+    decomposeRowsMax: 7,
+    decomposeColumnsMin: 2,
+    decomposeColumnsMax: 5,
+    tensMax: 3,
+    inverseMax: 5,
+    fluencyFactors: [0, 1, 2, 5, 10],
+    fluencyMultiplierMin: 0,
+    fluencyMultiplierMax: 5,
+  },
+  medium: {
+    extraChallenges: 2,
+    groupsMax: 6,
+    factorMax: 10,
+    arrayRowsMax: 6,
+    arrayColumnsMax: 10,
+    decomposeRowsMax: 9,
+    decomposeColumnsMin: 4,
+    decomposeColumnsMax: 9,
+    tensMax: 6,
+    inverseMax: 9,
+    fluencyFactors: [0, 1, 2, 5, 10],
+    fluencyMultiplierMin: 0,
+    fluencyMultiplierMax: 10,
+  },
+  hard: {
+    extraChallenges: 4,
+    groupsMax: 10,
+    factorMax: 10,
+    arrayRowsMax: 10,
+    arrayColumnsMax: 10,
+    decomposeRowsMax: 10,
+    decomposeColumnsMin: 6,
+    decomposeColumnsMax: 10,
+    tensMax: 10,
+    inverseMax: 10,
+    fluencyFactors: [3, 4, 6, 7, 8, 9],
+    fluencyMultiplierMin: 2,
+    fluencyMultiplierMax: 10,
+  },
+};
+
+export function challengeCountForDifficulty(
+  mission: Mission,
+  difficulty: ChallengeDifficulty,
+): number {
+  return mission.challengeCount + DIFFICULTY_SETTINGS[difficulty].extraChallenges;
+}
+
 interface StoryTemplate {
   setup: (a: number, b: number) => string;
   question: string;
@@ -315,17 +398,27 @@ function subtractionChain(total: number, step: number): string {
   return parts.join(", ");
 }
 
-function challengeId(mission: Mission, index: number): string {
-  return `${mission.id}-${index}`;
+function challengeId(
+  mission: Mission,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): string {
+  return `${mission.id}-${difficulty}-${index}`;
 }
 
-function equalGroupsChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function equalGroupsChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = DIFFICULTY_SETTINGS[difficulty];
   const story = pick(EQUAL_GROUP_STORIES, random);
-  const groups = randomInt(random, 2, 6);
-  const groupSize = randomInt(random, 2, 10);
+  const groups = randomInt(random, 2, settings.groupsMax);
+  const groupSize = randomInt(random, 2, settings.factorMax);
   const total = groups * groupSize;
   return {
-    id: challengeId(mission, index),
+    id: challengeId(mission, difficulty, index),
     missionId: mission.id,
     skill: "equal-groups",
     standard: "3.ANR.3",
@@ -351,13 +444,19 @@ function equalGroupsChallenge(mission: Mission, random: () => number, index: num
   };
 }
 
-function arraysChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function arraysChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = DIFFICULTY_SETTINGS[difficulty];
   const story = pick(ARRAY_STORIES, random);
-  const rows = randomInt(random, 2, 6);
-  const columns = randomInt(random, 2, 10);
+  const rows = randomInt(random, 2, settings.arrayRowsMax);
+  const columns = randomInt(random, 2, settings.arrayColumnsMax);
   const total = rows * columns;
   return {
-    id: challengeId(mission, index),
+    id: challengeId(mission, difficulty, index),
     missionId: mission.id,
     skill: "arrays",
     standard: "3.ANR.3",
@@ -376,17 +475,27 @@ function arraysChallenge(mission: Mission, random: () => number, index: number):
   };
 }
 
-function decomposeChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function decomposeChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = DIFFICULTY_SETTINGS[difficulty];
   const story = pick(DECOMPOSE_STORIES, random);
-  const rows = randomInt(random, 6, 9);
-  const columns = randomInt(random, 4, 9);
+  const rows = randomInt(random, 6, settings.decomposeRowsMax);
+  const columns = randomInt(
+    random,
+    settings.decomposeColumnsMin,
+    settings.decomposeColumnsMax,
+  );
   const total = rows * columns;
   const firstPart = 5;
   const secondPart = rows - firstPart;
   const firstProduct = firstPart * columns;
   const secondProduct = secondPart * columns;
   return {
-    id: challengeId(mission, index),
+    id: challengeId(mission, difficulty, index),
     missionId: mission.id,
     skill: "decompose",
     standard: "3.ANR.5",
@@ -411,13 +520,19 @@ function decomposeChallenge(mission: Mission, random: () => number, index: numbe
   };
 }
 
-function tensChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function tensChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = DIFFICULTY_SETTINGS[difficulty];
   const story = pick(TENS_STORIES, random);
-  const groups = randomInt(random, 2, 6);
-  const tens = randomInt(random, 1, 6);
+  const groups = randomInt(random, 2, settings.groupsMax);
+  const tens = randomInt(random, 1, settings.tensMax);
   const total = groups * tens * 10;
   return {
-    id: challengeId(mission, index),
+    id: challengeId(mission, difficulty, index),
     missionId: mission.id,
     skill: "tens",
     standard: "3.ANR.3",
@@ -436,13 +551,19 @@ function tensChallenge(mission: Mission, random: () => number, index: number): C
   };
 }
 
-function fairShareChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function fairShareChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = DIFFICULTY_SETTINGS[difficulty];
   const story = pick(FAIR_SHARE_STORIES, random);
-  const groups = randomInt(random, 2, 6);
-  const groupSize = randomInt(random, 2, 10);
+  const groups = randomInt(random, 2, settings.groupsMax);
+  const groupSize = randomInt(random, 2, settings.factorMax);
   const total = groups * groupSize;
   return {
-    id: challengeId(mission, index),
+    id: challengeId(mission, difficulty, index),
     missionId: mission.id,
     skill: "fair-share",
     standard: "3.ANR.4",
@@ -467,13 +588,19 @@ function fairShareChallenge(mission: Mission, random: () => number, index: numbe
   };
 }
 
-function groupingChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function groupingChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = DIFFICULTY_SETTINGS[difficulty];
   const story = pick(GROUPING_STORIES, random);
-  const groups = randomInt(random, 2, 6);
-  const groupSize = randomInt(random, 2, 10);
+  const groups = randomInt(random, 2, settings.groupsMax);
+  const groupSize = randomInt(random, 2, settings.factorMax);
   const total = groups * groupSize;
   return {
-    id: challengeId(mission, index),
+    id: challengeId(mission, difficulty, index),
     missionId: mission.id,
     skill: "grouping",
     standard: "3.ANR.4",
@@ -498,10 +625,16 @@ function groupingChallenge(mission: Mission, random: () => number, index: number
   };
 }
 
-function inverseChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function inverseChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = DIFFICULTY_SETTINGS[difficulty];
   const story = pick(INVERSE_STORIES, random);
-  const a = randomInt(random, 2, 9);
-  const b = randomInt(random, 2, 9);
+  const a = randomInt(random, 2, settings.inverseMax);
+  const b = randomInt(random, 2, settings.inverseMax);
   const product = a * b;
   const variant = randomInt(random, 0, 3);
   let question: string;
@@ -526,7 +659,7 @@ function inverseChallenge(mission: Mission, random: () => number, index: number)
   }
   const countBy = answer === a ? b : a;
   return {
-    id: challengeId(mission, index),
+    id: challengeId(mission, difficulty, index),
     missionId: mission.id,
     skill: "inverse",
     standard: "3.ANR.5",
@@ -545,23 +678,33 @@ function inverseChallenge(mission: Mission, random: () => number, index: number)
   };
 }
 
-function fluencyChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function fluencyChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = DIFFICULTY_SETTINGS[difficulty];
   const story = pick(FLUENCY_STORIES, random);
-  const a = pick([0, 1, 2, 5, 10], random);
-  const b = randomInt(random, 0, 10);
+  const a = pick(settings.fluencyFactors, random);
+  const b = randomInt(
+    random,
+    settings.fluencyMultiplierMin,
+    settings.fluencyMultiplierMax,
+  );
   const total = a * b;
   let strategies: StrategyId[];
-  if (a === 0 || a === 1) {
-    strategies = ["recall", "skip-count", "equal-groups"];
-  } else if (a === 2) {
+  if (a === 2) {
     strategies = ["doubling", "skip-count", "recall"];
   } else if (a === 5) {
     strategies = ["skip-count", "add-a-group", "recall"];
-  } else {
+  } else if (a === 10) {
     strategies = ["place-value", "skip-count", "recall"];
+  } else {
+    strategies = ["recall", "skip-count", "equal-groups"];
   }
   return {
-    id: challengeId(mission, index),
+    id: challengeId(mission, difficulty, index),
     missionId: mission.id,
     skill: "fluency",
     standard: "3.ANR.5",
@@ -587,31 +730,41 @@ function fluencyChallenge(mission: Mission, random: () => number, index: number)
   };
 }
 
-function generateChallenge(mission: Mission, random: () => number, index: number): Challenge {
+function generateChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
   switch (mission.skill) {
     case "equal-groups":
-      return equalGroupsChallenge(mission, random, index);
+      return equalGroupsChallenge(mission, random, difficulty, index);
     case "arrays":
-      return arraysChallenge(mission, random, index);
+      return arraysChallenge(mission, random, difficulty, index);
     case "decompose":
-      return decomposeChallenge(mission, random, index);
+      return decomposeChallenge(mission, random, difficulty, index);
     case "tens":
-      return tensChallenge(mission, random, index);
+      return tensChallenge(mission, random, difficulty, index);
     case "fair-share":
-      return fairShareChallenge(mission, random, index);
+      return fairShareChallenge(mission, random, difficulty, index);
     case "grouping":
-      return groupingChallenge(mission, random, index);
+      return groupingChallenge(mission, random, difficulty, index);
     case "inverse":
-      return inverseChallenge(mission, random, index);
+      return inverseChallenge(mission, random, difficulty, index);
     case "fluency":
-      return fluencyChallenge(mission, random, index);
+      return fluencyChallenge(mission, random, difficulty, index);
   }
 }
 
-export function generateMissionChallenges(mission: Mission, seed: number): Challenge[] {
+export function generateMissionChallenges(
+  mission: Mission,
+  seed: number,
+  difficulty: ChallengeDifficulty = "medium",
+): Challenge[] {
   const random = mulberry32(seed);
-  return Array.from({ length: mission.challengeCount }, (_, index) =>
-    generateChallenge(mission, random, index),
+  return Array.from(
+    { length: challengeCountForDifficulty(mission, difficulty) },
+    (_, index) => generateChallenge(mission, random, difficulty, index),
   );
 }
 

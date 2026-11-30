@@ -17,6 +17,7 @@ implemented but an external service or device check remains.
 | Phase 1: Web Warehouse missions and local progress | **Complete** | Eight missions; progress is saved in this browser. |
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
 | Generic title and learner-name personalization | **Complete** | The product and browser titles are “Spider-Man Math Quest”; learner-facing greetings, district copy, and generated stories use the saved hero nickname. Eythen remains the default. Production build and lint pass. |
+| Easy, Medium, and Hard mission tiers | **Complete** | All eight playable Web Warehouse missions offer selectable tiers: Easy (6 challenges), Medium (8), and Hard (10), with different number ranges. Challenge completion is tracked by tier in the Progress screen. The existing cloud indicator reports when the latest changes have synced. Build and lint pass. Future districts get tiers when their missions are built. |
 | Cross-device progress sync | **Setup pending** | App integration and first-device local-progress import are implemented for one learner. Multi-kid rollout needs separate child profiles first. |
 | Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
 | Skill-adaptive challenges | **Upcoming** | After child profiles, use each child's own practice history and skill signals to tailor challenge selection and review. |
@@ -77,8 +78,8 @@ the strategy choice so the learner can try a different approach.
   modules. A mission declares its district, standards, objective, skill, challenge
   count, and available strategies.
 - **Seeded challenge generation:** `src/lib/webWarehouse.ts` generates bounded,
-  deterministic challenges from a per-round seed. Number ranges stay inside Grade 3
-  expectations.
+  deterministic challenges from a per-round seed. Easy, Medium, and Hard tiers
+  vary challenge count and number ranges while staying inside Grade 3 expectations.
 - **Strategy cards:** `src/lib/strategies.ts` defines kid-friendly strategy names,
   icons, and short descriptions.
 - **Progress service:** `src/lib/progress.ts` owns the versioned v3 schema, v2
@@ -156,6 +157,9 @@ Check the license on every downloaded model.
 - City map with all seven districts and clear *Coming soon* states.
 - Eight Web Warehouse missions: equal groups, arrays, decomposing a factor,
   multiples of ten, fair share, grouping, fact families, and fluency.
+- Easy, Medium, and Hard choices for each playable mission, with tier-specific
+  challenge counts and problem ranges. Future districts receive the same tier
+  structure as their missions are added.
 - Strategy picker, adaptive visual models, free hints, retry, and an
   explain-your-thinking step.
 - Effort-based web points and gadgets.

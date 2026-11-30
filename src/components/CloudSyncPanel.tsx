@@ -54,8 +54,8 @@ export default function CloudSyncPanel({
         <div>
           <div className="section-title" id="sync-heading">Progress across devices</div>
           <p className="muted small">
-            A parent signs in once on each device. The learner can then continue
-            the same hero and mission history.
+            When signed in, new practice progress syncs automatically. This status
+            shows when the latest changes have reached the cloud.
           </p>
         </div>
         <span className={`chip ${status === "synced" ? "success" : "neutral"}`}>

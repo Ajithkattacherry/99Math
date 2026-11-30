@@ -8,6 +8,10 @@ import { getMissionProgress } from "../lib/progress";
 import { GADGETS, SUITS, nextGadgetUnlock } from "../lib/rewards";
 import { nextSuit, suitStatus } from "../lib/suits";
 import type { CloudProgressControls } from "../lib/useCloudProgress";
+import {
+  challengeCountForDifficulty,
+  DIFFICULTY_OPTIONS,
+} from "../lib/webWarehouse";
 
 interface ProgressScreenProps {
   progress: ProgressState;
@@ -229,6 +233,19 @@ export default function ProgressScreen({
         {started.length > 0 ? (
           started.map((mission) => {
             const missionProgress = getMissionProgress(progress, mission.id);
+            const tierProgress = DIFFICULTY_OPTIONS.map((option) => ({
+              ...option,
+              count: challengeCountForDifficulty(mission, option.id),
+              solved: missionProgress.completedChallenges.filter((id) =>
+                id.startsWith(`${mission.id}-${option.id}-`),
+              ).length,
+            }));
+            const legacySolved = missionProgress.completedChallenges.filter(
+              (id) =>
+                !DIFFICULTY_OPTIONS.some((option) =>
+                  id.startsWith(`${mission.id}-${option.id}-`),
+                ),
+            ).length;
             return (
               <div className="progress-row" key={mission.id}>
                 <div>
@@ -240,6 +257,24 @@ export default function ProgressScreen({
                     {missionProgress.strategiesTried.length === 1 ? "strategy" : "strategies"} ·{" "}
                     {missionProgress.explainedChallenges.length} explanations ·{" "}
                     {missionProgress.mistakeChallenges.length} mistakes fixed
+                  </div>
+                  <div
+                    className="practice-tier-progress"
+                    aria-label="Challenges solved by difficulty"
+                  >
+                    {tierProgress.map((tier) => (
+                      <span
+                        className={`chip ${tier.solved === tier.count ? "success" : "neutral"}`}
+                        key={tier.id}
+                      >
+                        {tier.label} · {tier.solved}/{tier.count}
+                      </span>
+                    ))}
+                    {legacySolved > 0 ? (
+                      <span className="chip neutral">
+                        Before levels · {legacySolved} solved
+                      </span>
+                    ) : null}
                   </div>
                 </div>
                 <span
