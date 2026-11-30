@@ -48,7 +48,7 @@ export const SUITS: Suit[] = [
   {
     id: "classic",
     name: "Classic Red and Blue",
-    description: "The suit Eythen starts with.",
+    description: "The hero's starting suit.",
     colors: ["#e23636", "#1b3a8f"],
     unlock: { type: "starting" },
   },

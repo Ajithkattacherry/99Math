@@ -1,9 +1,9 @@
 # Project Status
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-30
 
 **Current branch:** `main`
-**Current handoff:** Single-learner sync code is implemented; Supabase setup and two-device verification remain. Multi-child profiles are the next product feature before a multi-kid rollout.
+**Current handoff:** Generic product naming and learner-name personalization are complete. Single-learner sync is configured; phone sync and second-device email access are being verified. Multi-child profiles are the next product feature before a multi-kid rollout.
 
 ## Status at a glance
 
@@ -11,6 +11,7 @@
 |---|---|---|
 | **Complete** | Phase 1: Web Warehouse | Eight playable missions with strategies, visual models, hints, explanations, effort rewards, and browser-local progress. |
 | **Complete** | District-based suit collection | Seven suits; district completion unlocks suits. The weekly challenge suit awaits the future challenge feature. |
+| **Complete** | Generic title and learner-name personalization | Product and browser titles say “Spider-Man Math Quest”; the saved hero nickname personalizes greetings, district copy, and challenge stories. Eythen remains the default. Build and lint pass. |
 | **Setup pending** | Cross-device progress sync | App code, database migration, and first-sign-in import of existing local progress are implemented for one learner profile per parent account. |
 | **Upcoming** | Separate child profiles | Next before multi-kid cloud rollout: one parent login should manage each child's isolated progress profile. The current app has no child selector or per-child cloud partition yet. |
 | **Upcoming** | Skill-adaptive challenges | Planned after child profiles; challenge recommendations should use each child's own practice history and skill signals. |

@@ -153,7 +153,7 @@ const DECOMPOSE_STORIES: StoryTemplate[] = [
   },
   {
     setup: (rows, columns) =>
-      `Eythen counts a ${rows} by ${columns} array of web tiles. He breaks ${rows} into 5 and ${rows - 5}.`,
+      `Eythen counts a ${rows} by ${columns} array of web tiles. The array can be split into 5 and ${rows - 5}.`,
     question: "How many web tiles are there?",
     unit: "web tiles",
     groupLabel: "Row",
@@ -226,7 +226,7 @@ const GROUPING_STORIES: StoryTemplate[] = [
   {
     setup: (groups, groupSize) =>
       `Eythen puts ${groups * groupSize} web cartridges into boxes of ${groupSize}.`,
-    question: "How many boxes does he fill?",
+    question: "How many boxes are filled?",
     unit: "cartridges",
     groupLabel: "Box",
   },

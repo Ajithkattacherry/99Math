@@ -20,6 +20,7 @@ import { SUITS, WEB_POINTS } from "../lib/rewards";
 import type { StrategyId } from "../lib/strategies";
 import { STRATEGY_BY_ID } from "../lib/strategies";
 import { nextSuit, suitStatus } from "../lib/suits";
+import { personalizeLearnerText } from "../lib/learnerText";
 import {
   generateMissionChallenges,
   getStrategyHint,
@@ -80,7 +81,21 @@ export default function WebWarehouseActivity({
   const [districtWasComplete, setDistrictWasComplete] = useState(false);
 
   const missionProgress = getMissionProgress(progress, mission.id);
-  const challenge = challenges[Math.min(index, challenges.length - 1)];
+  const generatedChallenge = challenges[Math.min(index, challenges.length - 1)];
+  const learnerName = progress.profile.nickname;
+  const challenge = useMemo(
+    () => ({
+      ...generatedChallenge,
+      story: personalizeLearnerText(generatedChallenge.story, learnerName),
+      question: personalizeLearnerText(generatedChallenge.question, learnerName),
+      hint: personalizeLearnerText(generatedChallenge.hint, learnerName),
+      workedExample: personalizeLearnerText(generatedChallenge.workedExample, learnerName),
+      explanationFrames: generatedChallenge.explanationFrames.map((frame) =>
+        personalizeLearnerText(frame, learnerName),
+      ),
+    }),
+    [generatedChallenge, learnerName],
+  );
   const isLast = index === challenges.length - 1;
   const earned = Math.max(0, progress.webPoints - startPoints);
   const districtReward = SUITS.find(

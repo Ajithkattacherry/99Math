@@ -55,7 +55,7 @@ export default function App() {
             SM
           </span>
           <span className="brand-copy">
-            <span className="brand-name">Eythen&apos;s Spider-Man Math Quest</span>
+            <span className="brand-name">Spider-Man Math Quest</span>
             <span className="brand-tag">3rd Grade · Spider-Man City</span>
           </span>
         </button>

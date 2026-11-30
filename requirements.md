@@ -1,21 +1,24 @@
-# Eythen's Spider-Man Math Quest — Product Requirements
+# Spider-Man Math Quest — Product Requirements
 
-**Status:** Phase 1 implemented locally; sync code is in place, with Supabase setup and two-device verification pending
+**Status:** Generic title and learner-name personalization are complete; sync
+is implemented, with device verification continuing
 **Audience:** Parent, designer, and implementation team
-**Learner:** Eythen, Grade 3
+**Learner:** Grade 3; the current profile defaults to Eythen and supports an
+editable hero name.
 **Target:** A tablet-first, browser-based math adventure hosted as a static site on
 GitHub Pages.
 
 ## 1. Product vision
 
-Build a playful Grade 3 math world where Eythen travels through **Spider-Man City**,
-chooses a district, solves short untimed missions, picks his own strategy, and
-explains his thinking. Progress should reward persistence, strategy, and
-understanding — not speed or streaks.
+Build a playful Grade 3 math world where the learner travels through
+**Spider-Man City**, chooses a district, solves short untimed missions, picks
+their own strategy, and explains their thinking. Progress should reward
+persistence, strategy, and understanding — not speed or streaks.
 
 Each district states its standards and learning focus. Every mission records
 attempts, strategies tried, explanations, and mistakes fixed so a parent can see
-where Eythen practiced and where another explanation may help.
+where the learner practiced and where another explanation may help. The editable
+hero nickname appears in greetings and story problems; it defaults to Eythen.
 
 ## 2. Goals and non-goals
 
@@ -49,8 +52,9 @@ immediate feedback, readable visuals, and low-pressure repetition.
 
 **Parent/guardian:** Reviews practice history and can reset local progress.
 
-**Typical session:** 5–15 minutes. Eythen opens the city, picks a district, completes
-one or two missions, earns web points, and can stop without losing progress.
+**Typical session:** 5–15 minutes. The learner opens the city, picks a district,
+completes one or two missions, earns web points, and can stop without losing
+progress.
 
 ## 4. Curriculum scope
 
@@ -179,14 +183,14 @@ Each mission follows a repeatable loop:
 
 Phase 1 is acceptable when:
 
-- Eythen can open the hosted site, see the city map, and launch a Web Warehouse
+- The learner can open the hosted site, see the city map, and launch a Web Warehouse
   mission without creating an account.
-- A mission shows a visual model, lets him choose a strategy, gives feedback and
+- A mission shows a visual model, lets the learner choose a strategy, gives feedback and
   hints, supports retry, and ends with an explanation step and summary.
 - Web points are awarded for strategies, explanations, fixed mistakes, and
   completion — never for speed.
 - Finishing all Web Warehouse missions unlocks the Black Suit, and the hero page
-  lets Eythen wear it.
+  lets the learner wear it.
 - Refreshing or reopening the site preserves progress, and the parent can reset it.
 - On first parent sign-in in the browser that already contains local progress,
   the app preserves and merges that progress into the cloud account; after

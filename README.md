@@ -1,12 +1,15 @@
-# Eythen's Spider-Man Math Quest
+# Spider-Man Math Quest
 
 A tablet-first, browser-based Grade 3 math adventure set in **Spider-Man City**.
-Eythen travels to city districts, solves short untimed missions, chooses his own
-strategy, explains his thinking, and earns **web points for effort — never for
-speed**.
+The learner travels to city districts, solves short untimed missions, chooses
+their own strategy, explains their thinking, and earns **web points for effort —
+never for speed**.
 
 The curriculum is aligned to the **2026 North Carolina Grade 3 mathematics
 standards** (`3.ANR`, `3.SGMR`, `3.RD`).
+
+The editable hero name personalizes greetings and story problems. It defaults
+to Eythen and can be changed from the **Hero** screen.
 
 ## Current status
 
@@ -39,8 +42,8 @@ time/measurement, geometry, and data.
 ## How a mission works
 
 1. **Choose a strategy** — equal groups, arrays, skip-counting, fact families, and more.
-2. **See the model** — the visual changes to match the strategy Eythen picked.
-3. **Solve and explain** — enter an answer, then choose the sentence that matches his thinking.
+2. **See the model** — the visual changes to match the learner's chosen strategy.
+3. **Solve and explain** — enter an answer, then choose the sentence that matches their thinking.
 4. **Earn for effort** — new strategies, explanations, fixed mistakes, and mission
    completion all add web points.
 
@@ -66,9 +69,9 @@ Phase 1 uses flat art in the same slot a 3D model will occupy. After Phase 3, ea
 suit can load a **glTF** model with **Three.js** for drag-to-spin and pinch/scroll
 zoom, without changing the unlock logic or card layout.
 
-**Licensing:** Spider-Man and related characters are licensed. Any 3D model is for
-Eythen's private use only unless you have a license that allows publishing or
-selling it. Check the license on every model you download.
+**Licensing:** Spider-Man and related characters are licensed. This project is
+for private family use only. Do not publish or sell it unless you have a license
+that allows that. Check the license on every model you download.
 
 ## Why this exists
 

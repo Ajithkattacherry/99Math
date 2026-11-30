@@ -54,7 +54,8 @@ export default function CloudSyncPanel({
         <div>
           <div className="section-title" id="sync-heading">Progress across devices</div>
           <p className="muted small">
-            A parent signs in once on each device. Eythen can then continue the same hero and mission history.
+            A parent signs in once on each device. The learner can then continue
+            the same hero and mission history.
           </p>
         </div>
         <span className={`chip ${status === "synced" ? "success" : "neutral"}`}>
@@ -106,7 +107,8 @@ export default function CloudSyncPanel({
             </button>
           </div>
           <p className="muted small">
-            No password for Eythen. The parent uses the email link to connect the family account.
+            The learner does not need an email or password. The parent uses the
+            email link to connect the family account.
           </p>
         </form>
       )}

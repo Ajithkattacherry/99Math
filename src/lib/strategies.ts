@@ -1,6 +1,6 @@
 /**
  * Kid-friendly strategy cards. Each mission offers two or three of these so
- * Eythen can choose a way of thinking instead of memorising one procedure.
+ * The learner can choose a way of thinking instead of memorising one procedure.
  */
 
 export type StrategyId =

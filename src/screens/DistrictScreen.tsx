@@ -5,6 +5,7 @@ import { missionsForDistrict } from "../data/missions";
 import type { View } from "../lib/navigation";
 import type { ProgressState } from "../lib/progress";
 import { getMissionProgress } from "../lib/progress";
+import { personalizeLearnerText } from "../lib/learnerText";
 import { SUITS } from "../lib/rewards";
 import { suitStatus } from "../lib/suits";
 
@@ -88,7 +89,9 @@ export default function DistrictScreen({
             <span className="chip neutral">{district.tagline}</span>
           </div>
           <h1>{district.name}</h1>
-          <p>{district.description}</p>
+          <p>
+            {personalizeLearnerText(district.description, progress.profile.nickname)}
+          </p>
           {district.status === "built" ? (
             <>
               <div className="district-progress-row">
@@ -119,7 +122,8 @@ export default function DistrictScreen({
             <div className="coming-soon-box">
               <strong>Coming soon</strong>
               <p>
-                {district.mission} This district is planned for Phase {district.phase}.
+                {personalizeLearnerText(district.mission, progress.profile.nickname)}
+                {" "}This district is planned for Phase {district.phase}.
               </p>
             </div>
           )}
@@ -181,7 +185,9 @@ export default function DistrictScreen({
       ) : (
         <div className="card">
           <div className="section-title">What is planned</div>
-          <p>{district.mission}</p>
+          <p>
+            {personalizeLearnerText(district.mission, progress.profile.nickname)}
+          </p>
           <p className="muted small">
             Phase {district.phase} will add visual models, strategy choices, and
             effort rewards for this district.

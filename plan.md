@@ -1,4 +1,4 @@
-# Eythen's Spider-Man Math Quest — Development Plan
+# Spider-Man Math Quest — Development Plan
 
 **Purpose:** Turn the Grade 3 development plan into a staged, reviewable
 GitHub-hosted application.
@@ -16,6 +16,7 @@ implemented but an external service or device check remains.
 |---|---|---|
 | Phase 1: Web Warehouse missions and local progress | **Complete** | Eight missions; progress is saved in this browser. |
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
+| Generic title and learner-name personalization | **Complete** | The product and browser titles are “Spider-Man Math Quest”; learner-facing greetings, district copy, and generated stories use the saved hero nickname. Eythen remains the default. Production build and lint pass. |
 | Cross-device progress sync | **Setup pending** | App integration and first-device local-progress import are implemented for one learner. Multi-kid rollout needs separate child profiles first. |
 | Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
 | Skill-adaptive challenges | **Upcoming** | After child profiles, use each child's own practice history and skill signals to tailor challenge selection and review. |
@@ -27,7 +28,10 @@ latest verification state.
 
 ## 1. Product decisions
 
-- **Learner:** Eythen, Grade 3.
+- **Product title:** Spider-Man Math Quest; learner-facing text uses the saved
+  hero nickname, with Eythen as the default for the current profile.
+- **Learner:** Grade 3. The hero nickname is editable and personalizes greetings
+  and story problems without changing the parent account email.
 - **Curriculum:** 2026 North Carolina Grade 3 mathematics standards —
   `3.ANR` (Algebraic and Numerical Reasoning), `3.SGMR` (Spatial, Geometric, and
   Measurement Reasoning), and `3.RD` (Reasoning with Data).
@@ -161,13 +165,13 @@ Check the license on every downloaded model.
 - Player-scoped progress with resume and parent reset.
 - Tablet-first layout, visible focus, and reduced motion.
 
-**Exit condition:** Eythen can open the city, complete a full Web Warehouse
-mission, explain his thinking, see web points, unlock the Black Suit, and find the
-same progress after a reload.
+**Exit condition:** The learner can open the city, complete a full Web Warehouse
+mission, explain their thinking, see web points, unlock the Black Suit, and find
+the same progress after a reload.
 
 ### Cross-device progress sync — Setup pending
 
-**Purpose:** Let Eythen continue the same player profile and let a parent review
+**Purpose:** Let the learner continue the same player profile and let a parent review
 the same progress from a phone, tablet, or computer.
 
 **Implemented approach:** Supabase Auth email-link sign-in for the parent, with
@@ -258,7 +262,7 @@ district, with Web Warehouse remaining the deepest.
 - Locked suits render as dark silhouettes using the same model.
 - Lazy-load models and show the flat art while a model downloads.
 
-**Exit condition:** Eythen can open a suit, spin and zoom the model on a tablet,
+**Exit condition:** The learner can open a suit, spin and zoom the model on a tablet,
 and the unlock logic behaves exactly as in Phase 1.
 
 ### Later — Family and classroom features

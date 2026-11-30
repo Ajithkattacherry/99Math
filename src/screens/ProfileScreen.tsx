@@ -57,6 +57,9 @@ export default function ProfileScreen({
 
       <div className="card">
         <div className="section-title">Hero name</div>
+        <p className="muted small">
+          Used in greetings and story problems. The default name is Eythen.
+        </p>
         <div className="profile-form">
           <input
             className="input text-input"

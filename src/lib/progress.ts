@@ -10,6 +10,7 @@
 import type { StrategyId } from "./strategies";
 import type { SuitId } from "./rewards";
 import { WEB_POINTS } from "./rewards";
+import { DEFAULT_LEARNER_NICKNAME } from "./learnerText";
 
 export type MissionStatus = "not-started" | "in-progress" | "completed";
 
@@ -64,7 +65,6 @@ const DEVICE_ID_KEY = "eythen-spider-quest:device:v1";
 const ACCOUNT_STORAGE_PREFIX = "eythen-spider-quest:progress:v3:account:";
 const ACTIVE_ACCOUNT_KEY = "eythen-spider-quest:progress:v3:active-account";
 const PROGRESS_VERSION = 3;
-const DEFAULT_NICKNAME = "Eythen";
 
 function numberOrZero(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
@@ -189,7 +189,7 @@ function normalizeMission(value: unknown, deviceId: string): MissionProgress {
 function defaultProfile(): PlayerProfile {
   const now = Date.now();
   return {
-    nickname: DEFAULT_NICKNAME,
+    nickname: DEFAULT_LEARNER_NICKNAME,
     suit: "classic",
     createdAt: now,
     updatedAt: 0,
@@ -211,7 +211,7 @@ function normalizeProfile(value: unknown): PlayerProfile {
     nickname:
       typeof record.nickname === "string" && record.nickname.trim()
         ? record.nickname.trim()
-        : DEFAULT_NICKNAME,
+        : DEFAULT_LEARNER_NICKNAME,
     suit: validSuit ? record.suit as SuitId : "classic",
     createdAt,
     updatedAt:
