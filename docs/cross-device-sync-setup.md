@@ -132,6 +132,20 @@ There is no manual export step. After that first sign-in, refreshing or reopenin
 the app restores the saved session and syncs again. Keep using the same parent
 email on every device.
 
+### How often will the parent need a sign-in link?
+
+There is no separate signup page: when a new parent email requests its first
+magic link, Supabase creates the account by default. This app saves the session
+in the browser and refreshes it automatically, so the same browser normally
+needs a link only once. Supabase's default session has no fixed expiration and
+supports multiple devices.
+
+A new link is normally needed only when signing in on a new device, browser
+profile, or app address; after signing out; after clearing that browser's site
+data; or if a session is revoked or a session timeout is configured in Supabase.
+Private browsing may also discard the saved session when its window closes. See
+the [Supabase session guide](https://supabase.com/docs/guides/auth/sessions).
+
 ## 8. Connect the phone or tablet
 
 1. Open the same deployed app on the other device.
