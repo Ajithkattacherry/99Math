@@ -74,6 +74,25 @@ SMTP is just the delivery service for the sign-in link; Supabase still handles
 the parent sign-in and account. See the [Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp)
 for setup details and current limits.
 
+**Example: Resend.** Resend has a free plan and supports Supabase SMTP. To use
+it for family email addresses, add a domain you own in Resend, add the DNS
+records Resend provides at your domain host, and wait for the domain to show as
+verified. Then create a Resend API key and enter these values in Supabase's SMTP
+settings:
+
+| Supabase setting | Resend value |
+|---|---|
+| Host | `smtp.resend.com` |
+| Port | `465` |
+| Username | `resend` |
+| Password | Your Resend API key |
+| Sender email | An address at your verified domain, such as `no-reply@example.com` |
+
+Keep the Resend API key in Supabase's SMTP settings only; do not put it in the
+app's source code or GitHub's `VITE_` secrets. Resend's [pricing](https://resend.com/pricing)
+and [SMTP connection details](https://resend.com/changelog/smtp-service) are
+subject to change. Registering a domain, if you need one, is a separate cost.
+
 ## 5. Copy the browser-safe project settings
 
 In the Supabase project's **Connect** dialog, copy:
