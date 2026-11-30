@@ -22,7 +22,7 @@ implemented but an external service or device check remains.
 | Free sign-in email delivery | **Setup pending** | The app now explains the Supabase email-rate-limit error and the dashboard setting to fix it. Resend SMTP is documented as the free provider option; project setup still requires a verified sending domain and API key in Supabase. Provider credentials stay out of the repository. |
 | Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
 | Skill-adaptive challenges | **Upcoming** | After child profiles, use each child's own practice history and skill signals to tailor challenge selection and review. |
-| Phase 2: Pizza Plaza and Number Skyline | **In progress** | Pizza Plaza has four playable `3.ANR.7` missions with six Easy, Medium, and Hard challenges each. Number Skyline remains upcoming. |
+| Phase 2: Pizza Plaza and Number Skyline | **Complete** | Pizza Plaza has four `3.ANR.7` missions and Number Skyline has four `3.ANR.1`, `3.ANR.2`, and `3.ANR.6` missions, each with six Easy, Medium, and Hard challenges. |
 | Phase 3 districts and 3D suit viewer | **Upcoming** | Planned after Phase 2. |
 
 See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for a concise model handoff and the
@@ -247,9 +247,11 @@ offline play without duplicate point awards.
   equivalent fractions, and comparisons. **Complete:** four missions with
   fraction bars, circles, number lines, and a two-box fraction answer.
 - Number Skyline (`3.ANR.1`, `3.ANR.2`, `3.ANR.6`): place value to 10,000,
-  expanded form, addition/subtraction within 1,000, and estimation.
+  expanded form, addition/subtraction within 1,000, and estimation. **Complete:**
+  four missions with place-value charts, base-ten blocks, expanded-form cards,
+  split calculations, rounding lines, and estimate tables.
 - Reuse the mission engine and strategy cards; add visual models for fraction
-  strips and base-ten blocks.
+  strips, place-value charts, base-ten blocks, and rounding lines.
 
 **Exit condition:** Both districts have launchable missions that use the same
 strategy → model → solve → explain loop.

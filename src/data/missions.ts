@@ -14,7 +14,11 @@ export type SkillId =
   | "unit-fractions"
   | "fraction-number-line"
   | "equivalent-fractions"
-  | "compare-fractions";
+  | "compare-fractions"
+  | "place-value"
+  | "expanded-form"
+  | "add-subtract"
+  | "estimation";
 
 export interface Mission {
   id: string;
@@ -215,6 +219,66 @@ export const MISSIONS: Mission[] = [
     status: "built",
     strategies: ["compare-fractions", "fraction-parts", "number-line"],
     icon: "⚖️",
+  },
+  {
+    id: "ns-place-value",
+    districtId: "number-skyline",
+    title: "Tower Digits",
+    subtitle: "Place value to 10,000",
+    standards: ["3.ANR.1"],
+    objective: "Read and build numbers to 10,000 using the value of each digit.",
+    intro:
+      "The Number Skyline signs are flickering. Read the digits, find each place value, and restore the tower numbers.",
+    skill: "place-value",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["place-value", "expanded-form", "partial-sums"],
+    icon: "🏢",
+  },
+  {
+    id: "ns-expanded-form",
+    districtId: "number-skyline",
+    title: "Expanded Form Elevator",
+    subtitle: "Expanded and standard form",
+    standards: ["3.ANR.1"],
+    objective: "Move between expanded form and standard form for numbers to 10,000.",
+    intro:
+      "The elevator panel shows numbers broken into place-value parts. Put the parts back together to reach the right floor.",
+    skill: "expanded-form",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["expanded-form", "place-value", "partial-sums"],
+    icon: "🛗",
+  },
+  {
+    id: "ns-add-subtract",
+    districtId: "number-skyline",
+    title: "Rooftop Sums",
+    subtitle: "Add and subtract within 1,000",
+    standards: ["3.ANR.2"],
+    objective: "Add and subtract within 1,000 using place value and regrouping.",
+    intro:
+      "Rooftop crews are moving supplies up and down the towers. Add and subtract to keep the count straight.",
+    skill: "add-subtract",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["partial-sums", "regroup", "count-up"],
+    icon: "🧗",
+  },
+  {
+    id: "ns-estimate",
+    districtId: "number-skyline",
+    title: "Estimate Station",
+    subtitle: "Round and estimate",
+    standards: ["3.ANR.6"],
+    objective: "Round numbers and use estimates to judge a reasonable answer.",
+    intro:
+      "The skyline control room needs quick estimates. Round to friendly numbers, then compute to check the plan.",
+    skill: "estimation",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["round-to-estimate", "place-value", "partial-sums"],
+    icon: "🎯",
   },
 ];
 

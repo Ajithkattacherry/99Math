@@ -24,7 +24,12 @@ export type StrategyId =
   | "unit-fractions"
   | "number-line"
   | "equivalent-fractions"
-  | "compare-fractions";
+  | "compare-fractions"
+  | "expanded-form"
+  | "partial-sums"
+  | "regroup"
+  | "count-up"
+  | "round-to-estimate";
 
 export interface Strategy {
   id: StrategyId;
@@ -159,6 +164,36 @@ export const STRATEGIES: Strategy[] = [
     label: "Compare slices",
     short: "Use the same whole to decide which fraction is larger.",
     icon: "⚖️",
+  },
+  {
+    id: "expanded-form",
+    label: "Expanded form",
+    short: "Break a number into the value of each digit.",
+    icon: "🧱",
+  },
+  {
+    id: "partial-sums",
+    label: "Partial sums",
+    short: "Add or subtract the hundreds, tens, and ones separately.",
+    icon: "🧩",
+  },
+  {
+    id: "regroup",
+    label: "Regroup",
+    short: "Trade ten ones for one ten, or ten tens for one hundred.",
+    icon: "🔟",
+  },
+  {
+    id: "count-up",
+    label: "Count up",
+    short: "Start at the smaller number and count up to the larger one.",
+    icon: "⬆️",
+  },
+  {
+    id: "round-to-estimate",
+    label: "Round to estimate",
+    short: "Round each number to a friendly benchmark, then compute.",
+    icon: "🎯",
   },
 ];
 

@@ -90,7 +90,8 @@ export default function CityMapScreen({ progress, onNavigate }: CityMapScreenPro
       <div className="section-heading">
         <h2>City districts</h2>
         <p className="muted">
-          Web Warehouse and Pizza Plaza are open. The other districts arrive in later phases.
+          Web Warehouse, Pizza Plaza, and Number Skyline are open. The other
+          districts arrive in later phases.
         </p>
       </div>
 

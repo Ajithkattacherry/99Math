@@ -16,6 +16,8 @@ export interface Fraction {
   denominator: number;
 }
 
+export type PlaceName = "thousands" | "hundreds" | "tens" | "ones";
+
 export type VisualModel =
   | {
       type: "groups";
@@ -87,6 +89,49 @@ export type VisualModel =
       type: "fraction-equivalent";
       from: Fraction;
       toParts: number;
+      unit: string;
+    }
+  | {
+      type: "place-value-chart";
+      value: number;
+      highlight?: PlaceName;
+      unit: string;
+    }
+  | {
+      type: "base-ten-blocks";
+      thousands: number;
+      hundreds: number;
+      tens: number;
+      ones: number;
+      unit: string;
+    }
+  | {
+      type: "expanded-form";
+      value: number;
+      parts: number[];
+      missingIndex?: number;
+      unit: string;
+    }
+  | {
+      type: "split-calculation";
+      a: number;
+      b: number;
+      operation: "+" | "−";
+      nextStep?: { operation: "+" | "−"; value: number };
+      unit: string;
+    }
+  | {
+      type: "rounding-line";
+      value: number;
+      lower: number;
+      upper: number;
+      step: number;
+      unit: string;
+    }
+  | {
+      type: "estimate";
+      rows: { original: number; rounded: number }[];
+      operations: ("+" | "−")[];
       unit: string;
     };
 
@@ -1386,6 +1431,735 @@ function compareFractionsChallenge(
   };
 }
 
+function formatNumber(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+function countLabel(count: number, singular: string): string {
+  return `${count} ${count === 1 ? singular : `${singular}s`}`;
+}
+
+function placeValueOf(place: PlaceName): number {
+  switch (place) {
+    case "thousands":
+      return 1000;
+    case "hundreds":
+      return 100;
+    case "tens":
+      return 10;
+    case "ones":
+      return 1;
+  }
+}
+
+function digitsOf(value: number): Record<PlaceName, number> {
+  return {
+    thousands: Math.floor(value / 1000) % 10,
+    hundreds: Math.floor(value / 100) % 10,
+    tens: Math.floor(value / 10) % 10,
+    ones: value % 10,
+  };
+}
+
+function expandedParts(value: number, places: PlaceName[]): number[] {
+  const digits = digitsOf(value);
+  return places.map((place) => digits[place] * placeValueOf(place));
+}
+
+function expandedText(value: number): string {
+  const parts = expandedParts(value, ["thousands", "hundreds", "tens", "ones"]).filter(
+    (part) => part > 0,
+  );
+  return parts.length > 0 ? parts.map(formatNumber).join(" + ") : "0";
+}
+
+function placeValueChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  if (difficulty === "easy") {
+    const value = randomInt(random, 120, 989);
+    const digits = digitsOf(value);
+    const places = (["hundreds", "tens", "ones"] as PlaceName[]).filter(
+      (place) => digits[place] > 0,
+    );
+    const highlight = pick(places, random);
+    const digit = digits[highlight];
+    const answer = digit * placeValueOf(highlight);
+
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "place-value",
+      standard: "3.ANR.1",
+      story: `The Tower Digits sign shows ${formatNumber(value)}. A spotlight shines on the ${digit} in the ${highlight} place.`,
+      question: `What is the value of the ${digit}?`,
+      answer,
+      visual: {
+        type: "place-value-chart",
+        value,
+        highlight,
+        unit: "tower sign",
+      },
+      strategies: ["place-value", "expanded-form", "partial-sums"],
+      explanationFrames: [
+        `The ${highlight} place is worth ${formatNumber(placeValueOf(highlight))}.`,
+        `${digit} × ${formatNumber(placeValueOf(highlight))} = ${formatNumber(answer)}.`,
+        `So the ${digit} is worth ${formatNumber(answer)} in this number.`,
+      ],
+      hint: `Find the ${highlight} place. A digit is worth its digit times the value of its place.`,
+      workedExample: `${digit} in the ${highlight} place = ${digit} × ${formatNumber(
+        placeValueOf(highlight),
+      )} = ${formatNumber(answer)}.`,
+    };
+  }
+
+  if (difficulty === "medium") {
+    const thousands = randomInt(random, 1, 9);
+    const hundreds = randomInt(random, 0, 9);
+    const tens = randomInt(random, 0, 9);
+    const ones = randomInt(random, 0, 9);
+    const value = thousands * 1000 + hundreds * 100 + tens * 10 + ones;
+
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "place-value",
+      standard: "3.ANR.1",
+      story: `A skyline tower lists its digits by place: ${countLabel(
+        thousands,
+        "thousand",
+      )}, ${countLabel(hundreds, "hundred")}, ${countLabel(
+        tens,
+        "ten",
+      )}, and ${countLabel(ones, "one")}.`,
+      question: "What number is on the tower?",
+      answer: value,
+      visual: {
+        type: "base-ten-blocks",
+        thousands,
+        hundreds,
+        tens,
+        ones,
+        unit: "tower blocks",
+      },
+      strategies: ["place-value", "expanded-form", "partial-sums"],
+      explanationFrames: [
+        `${countLabel(thousands, "thousand")} = ${formatNumber(thousands * 1000)}.`,
+        `${countLabel(hundreds, "hundred")} = ${formatNumber(
+          hundreds * 100,
+        )}, ${countLabel(tens, "ten")} = ${formatNumber(tens * 10)}, and ${countLabel(
+          ones,
+          "one",
+        )} = ${ones}.`,
+        `Add the parts: ${formatNumber(value)}.`,
+      ],
+      hint: "Write one digit in each place: thousands, hundreds, tens, then ones.",
+      workedExample: `${countLabel(thousands, "thousand")} + ${countLabel(
+        hundreds,
+        "hundred",
+      )} + ${countLabel(tens, "ten")} + ${countLabel(ones, "one")} = ${formatNumber(
+        value,
+      )}.`,
+    };
+  }
+
+  const base = randomInt(random, 2400, 8600);
+  const added = randomInt(random, 2, 8) * 100;
+  const removed = randomInt(random, 1, 4) * 100;
+  const answer = base + added - removed;
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "place-value",
+    standard: "3.ANR.1",
+    story: `A tower has ${formatNumber(base)} windows. A crew adds ${formatNumber(
+      added,
+    )} more windows, then covers ${formatNumber(removed)} windows with web screens.`,
+    question: "How many windows are not covered?",
+    answer,
+    visual: {
+      type: "split-calculation",
+      a: base,
+      b: added,
+      operation: "+",
+      nextStep: { operation: "−", value: removed },
+      unit: "windows",
+    },
+    strategies: ["place-value", "expanded-form", "partial-sums"],
+    explanationFrames: [
+      `Start with ${formatNumber(base)} windows.`,
+      `Add ${formatNumber(added)}: ${formatNumber(base)} + ${formatNumber(added)} = ${formatNumber(
+        base + added,
+      )}.`,
+      `Subtract ${formatNumber(removed)}: ${formatNumber(base + added)} − ${formatNumber(
+        removed,
+      )} = ${formatNumber(answer)}.`,
+    ],
+    hint:
+      "Add the new windows first, then subtract the covered ones. Both changes are multiples of 100, so watch the hundreds place.",
+    workedExample: `${formatNumber(base)} + ${formatNumber(added)} = ${formatNumber(
+      base + added,
+    )}; ${formatNumber(base + added)} − ${formatNumber(removed)} = ${formatNumber(answer)}.`,
+  };
+}
+
+function expandedFormChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const places: PlaceName[] =
+    difficulty === "easy"
+      ? ["hundreds", "tens", "ones"]
+      : ["thousands", "hundreds", "tens", "ones"];
+  const parts = places.map((place) => randomInt(random, 1, 9) * placeValueOf(place));
+  const value = parts.reduce((sum, part) => sum + part, 0);
+
+  if (difficulty === "hard") {
+    const missingIndex = randomInt(random, 0, parts.length - 1);
+    const answer = parts[missingIndex];
+    const shown = parts
+      .map((part, partIndex) =>
+        partIndex === missingIndex ? "___" : formatNumber(part),
+      )
+      .join(" + ");
+
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "expanded-form",
+      standard: "3.ANR.1",
+      story: `The elevator code is broken into place-value parts: ${shown} = ${formatNumber(
+        value,
+      )}.`,
+      question: "Which number belongs in the blank?",
+      answer,
+      visual: {
+        type: "expanded-form",
+        value,
+        parts,
+        missingIndex,
+        unit: "elevator code",
+      },
+      strategies: ["expanded-form", "place-value", "partial-sums"],
+      explanationFrames: [
+        `The full number is ${formatNumber(value)}.`,
+        `The parts you can see add to ${formatNumber(value - answer)}.`,
+        `The missing part is ${formatNumber(answer)}: ${formatNumber(value - answer)} + ${formatNumber(
+          answer,
+        )} = ${formatNumber(value)}.`,
+      ],
+      hint: "Compare the parts you know with the whole number. The blank is the part still missing.",
+      workedExample: `${formatNumber(value)} − ${formatNumber(value - answer)} = ${formatNumber(
+        answer,
+      )}.`,
+    };
+  }
+
+  const displayParts =
+    difficulty === "medium" && random() < 0.5 ? [...parts].reverse() : parts;
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "expanded-form",
+    standard: "3.ANR.1",
+    story: `The elevator panel shows ${displayParts.map(formatNumber).join(" + ")}.`,
+    question: "What floor number does the panel show?",
+    answer: value,
+    visual: {
+      type: "expanded-form",
+      value,
+      parts: displayParts,
+      unit: "elevator code",
+    },
+    strategies: ["expanded-form", "place-value", "partial-sums"],
+    explanationFrames: [
+      `Each part is the value of one digit: ${displayParts.map(formatNumber).join(" + ")}.`,
+      `Add the parts place by place to reach ${formatNumber(value)}.`,
+      `The standard form is ${formatNumber(value)}.`,
+    ],
+    hint:
+      difficulty === "easy"
+        ? "Add the hundreds, tens, and ones."
+        : "Add the thousands, hundreds, tens, and ones. The order of the parts does not change the total.",
+    workedExample: `${displayParts.map(formatNumber).join(" + ")} = ${formatNumber(value)}.`,
+  };
+}
+
+function hasCarry(a: number, b: number): boolean {
+  let left = a;
+  let right = b;
+  while (left > 0 || right > 0) {
+    if ((left % 10) + (right % 10) > 9) {
+      return true;
+    }
+    left = Math.floor(left / 10);
+    right = Math.floor(right / 10);
+  }
+  return false;
+}
+
+function hasBorrow(a: number, b: number): boolean {
+  let left = a;
+  let right = b;
+  while (left > 0 || right > 0) {
+    if (left % 10 < right % 10) {
+      return true;
+    }
+    left = Math.floor(left / 10);
+    right = Math.floor(right / 10);
+  }
+  return false;
+}
+
+function pickAdditionPair(
+  random: () => number,
+  needsCarry: boolean,
+): [number, number] {
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    const a = randomInt(random, 120, needsCarry ? 760 : 520);
+    const b = randomInt(random, 120, 430);
+    if (a + b <= 999 && hasCarry(a, b) === needsCarry) {
+      return [a, b];
+    }
+  }
+  return needsCarry ? [368, 275] : [243, 152];
+}
+
+function pickSubtractionPair(
+  random: () => number,
+  needsBorrow: boolean,
+): [number, number] {
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    const a = randomInt(random, 320, 985);
+    const b = randomInt(random, 120, 480);
+    if (a > b && a - b >= 100 && hasBorrow(a, b) === needsBorrow) {
+      return [a, b];
+    }
+  }
+  return needsBorrow ? [603, 278] : [586, 243];
+}
+
+function addSubtractChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  if (difficulty !== "hard") {
+    const addition = index % 2 === 0;
+    const [a, b] = addition
+      ? pickAdditionPair(random, difficulty === "medium")
+      : pickSubtractionPair(random, difficulty === "medium");
+    const answer = addition ? a + b : a - b;
+    const operation = addition ? "+" : "−";
+    const story = addition
+      ? `A rooftop crew carries ${formatNumber(
+          a,
+        )} supply boxes up one tower and ${formatNumber(b)} boxes up another.`
+      : `A tower has ${formatNumber(
+          a,
+        )} steps to the roof. Eythen climbs ${formatNumber(b)} of them.`;
+    const question = addition
+      ? "How many supply boxes are carried in all?"
+      : "How many steps are left to the roof?";
+
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "add-subtract",
+      standard: "3.ANR.2",
+      story,
+      question,
+      answer,
+      visual: {
+        type: "split-calculation",
+        a,
+        b,
+        operation,
+        unit: addition ? "supply boxes" : "steps",
+      },
+      strategies: ["partial-sums", "regroup", "count-up"],
+      explanationFrames: addition
+        ? [
+            `Break the numbers apart by place: ${formatNumber(a)} = ${expandedText(
+              a,
+            )} and ${formatNumber(b)} = ${expandedText(b)}.`,
+            difficulty === "medium"
+              ? "Add one place at a time. Regroup 10 ones or 10 tens when a column reaches 10 or more."
+              : "Add the hundreds, tens, and ones without regrouping.",
+            `${formatNumber(a)} + ${formatNumber(b)} = ${formatNumber(answer)}.`,
+          ]
+        : [
+            `Break the numbers apart by place: ${formatNumber(a)} = ${expandedText(
+              a,
+            )} and ${formatNumber(b)} = ${expandedText(b)}.`,
+            difficulty === "medium"
+              ? "Subtract one place at a time. Borrow from the next place when the top digit is too small."
+              : "Subtract the hundreds, tens, and ones without borrowing.",
+            `${formatNumber(a)} − ${formatNumber(b)} = ${formatNumber(answer)}.`,
+          ],
+      hint: addition
+        ? `Line up the numbers by place. Add the ones first${
+            difficulty === "medium" ? ", regroup at 10 or more," : ""
+          } then the tens and hundreds.`
+        : `Line up the numbers by place. Subtract the ones first${
+            difficulty === "medium" ? ", borrow when the top digit is too small," : ""
+          } then the tens and hundreds.`,
+      workedExample: `${formatNumber(a)} ${operation} ${formatNumber(b)} = ${formatNumber(
+        answer,
+      )}.`,
+    };
+  }
+
+  if (index % 2 === 0) {
+    let a = 240;
+    let b = 120;
+    let c = 80;
+    for (let attempt = 0; attempt < 300; attempt += 1) {
+      a = randomInt(random, 240, 620);
+      b = randomInt(random, 120, 290);
+      c = randomInt(random, 80, 220);
+      if (a + b <= 999 && a + b - c > 0) {
+        break;
+      }
+    }
+    const mid = a + b;
+    const answer = mid - c;
+
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "add-subtract",
+      standard: "3.ANR.2",
+      story: `Eythen brings ${formatNumber(
+        a,
+      )} boxes to the roof. A second cart adds ${formatNumber(
+        b,
+      )} boxes. Then ${formatNumber(c)} boxes go down the elevator.`,
+      question: "How many boxes stay on the roof?",
+      answer,
+      visual: {
+        type: "split-calculation",
+        a,
+        b,
+        operation: "+",
+        nextStep: { operation: "−", value: c },
+        unit: "boxes",
+      },
+      strategies: ["partial-sums", "regroup", "count-up"],
+      explanationFrames: [
+        `First find the boxes that arrived: ${formatNumber(a)} + ${formatNumber(b)} = ${formatNumber(
+          mid,
+        )}.`,
+        `Then take away the boxes that left: ${formatNumber(mid)} − ${formatNumber(c)} = ${formatNumber(
+          answer,
+        )}.`,
+        `There are ${formatNumber(answer)} boxes left on the roof.`,
+      ],
+      hint: "This takes two steps. Add the two deliveries first, then subtract the boxes that leave.",
+      workedExample: `${formatNumber(a)} + ${formatNumber(b)} = ${formatNumber(
+        mid,
+      )}; ${formatNumber(mid)} − ${formatNumber(c)} = ${formatNumber(answer)}.`,
+    };
+  }
+
+  let a = 700;
+  let b = 200;
+  let c = 100;
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    a = randomInt(random, 620, 980);
+    b = randomInt(random, 120, 330);
+    c = randomInt(random, 80, 200);
+    if (a - b - c >= 0) {
+      break;
+    }
+  }
+  const mid = a - b;
+  const answer = mid - c;
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "add-subtract",
+    standard: "3.ANR.2",
+    story: `The tower store starts with ${formatNumber(
+      a,
+    )} snack packs. The morning crew takes ${formatNumber(
+      b,
+    )}, and the afternoon crew takes ${formatNumber(c)}.`,
+    question: "How many snack packs are left?",
+    answer,
+    visual: {
+      type: "split-calculation",
+      a,
+      b,
+      operation: "−",
+      nextStep: { operation: "−", value: c },
+      unit: "snack packs",
+    },
+    strategies: ["partial-sums", "regroup", "count-up"],
+    explanationFrames: [
+      `After the morning crew: ${formatNumber(a)} − ${formatNumber(b)} = ${formatNumber(
+        mid,
+      )}.`,
+      `After the afternoon crew: ${formatNumber(mid)} − ${formatNumber(c)} = ${formatNumber(
+        answer,
+      )}.`,
+      `There are ${formatNumber(answer)} snack packs left.`,
+    ],
+    hint: "Subtract the morning amount first, then subtract the afternoon amount.",
+    workedExample: `${formatNumber(a)} − ${formatNumber(b)} = ${formatNumber(
+      mid,
+    )}; ${formatNumber(mid)} − ${formatNumber(c)} = ${formatNumber(answer)}.`,
+  };
+}
+
+function roundTo(value: number, step: number): number {
+  return Math.round(value / step) * step;
+}
+
+function friendlyValue(random: () => number, step: number): number {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const value =
+      step === 10 ? randomInt(random, 23, 97) : randomInt(random, 230, 980);
+    const remainder = value % step;
+    if (remainder !== 0 && remainder !== step / 2) {
+      return value;
+    }
+  }
+  return step === 10 ? 47 : 470;
+}
+
+function estimationChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  if (difficulty === "easy") {
+    const step = pick([10, 100], random);
+    const value = friendlyValue(random, step);
+    const lower = Math.floor(value / step) * step;
+    const upper = lower + step;
+    const answer = roundTo(value, step);
+    const placeLabel = step === 10 ? "ten" : "hundred";
+
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "estimation",
+      standard: "3.ANR.6",
+      story: `The skyline sign shows ${formatNumber(
+        value,
+      )} rescue drones. Round the number to the nearest ${placeLabel}.`,
+      question: `Which friendly number is ${formatNumber(value)} closest to?`,
+      answer,
+      visual: {
+        type: "rounding-line",
+        value,
+        lower,
+        upper,
+        step,
+        unit: "drones",
+      },
+      strategies: ["round-to-estimate", "place-value", "partial-sums"],
+      explanationFrames: [
+        `${formatNumber(value)} is between ${formatNumber(lower)} and ${formatNumber(upper)}.`,
+        `It is ${value - lower} away from ${formatNumber(
+          lower,
+        )} and ${upper - value} away from ${formatNumber(upper)}.`,
+        `It is closer to ${formatNumber(answer)}, so the estimate is ${formatNumber(answer)}.`,
+      ],
+      hint: `Find the two ${placeLabel}s ${formatNumber(
+        value,
+      )} sits between, then choose the closer one.`,
+      workedExample: `${formatNumber(value)} rounds to ${formatNumber(answer)}.`,
+    };
+  }
+
+  if (difficulty === "medium") {
+    const addition = index % 2 === 0;
+    let a = 150;
+    let b = 150;
+    if (addition) {
+      for (let attempt = 0; attempt < 300; attempt += 1) {
+        a = randomInt(random, 140, 780);
+        b = randomInt(random, 140, 780);
+        if (a + b <= 999) {
+          break;
+        }
+      }
+    } else {
+      for (let attempt = 0; attempt < 300; attempt += 1) {
+        a = randomInt(random, 360, 940);
+        b = randomInt(random, 120, 600);
+        if (a > b && roundTo(a, 100) - roundTo(b, 100) > 0) {
+          break;
+        }
+      }
+    }
+    const roundedA = roundTo(a, 100);
+    const roundedB = roundTo(b, 100);
+    const operation = addition ? "+" : "−";
+    const answer = addition ? roundedA + roundedB : roundedA - roundedB;
+    const story = addition
+      ? `The north tower has ${formatNumber(
+          a,
+        )} visitors today. The south tower has ${formatNumber(b)} visitors.`
+      : `A tower has ${formatNumber(
+          a,
+        )} web cartridges. The crew uses ${formatNumber(b)} of them.`;
+    const question = addition
+      ? "About how many visitors are in the two towers?"
+      : "About how many web cartridges are left?";
+
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "estimation",
+      standard: "3.ANR.6",
+      story,
+      question,
+      answer,
+      visual: {
+        type: "estimate",
+        rows: [
+          { original: a, rounded: roundedA },
+          { original: b, rounded: roundedB },
+        ],
+        operations: [operation],
+        unit: addition ? "visitors" : "web cartridges",
+      },
+      strategies: ["round-to-estimate", "place-value", "partial-sums"],
+      explanationFrames: [
+        `Round each number to the nearest hundred: ${formatNumber(
+          a,
+        )} → ${formatNumber(roundedA)} and ${formatNumber(b)} → ${formatNumber(
+          roundedB,
+        )}.`,
+        `Then ${operation === "+" ? "add" : "subtract"} the friendly numbers: ${formatNumber(
+          roundedA,
+        )} ${operation} ${formatNumber(roundedB)} = ${formatNumber(answer)}.`,
+        `So the real amount is about ${formatNumber(answer)}.`,
+      ],
+      hint: `Round ${formatNumber(a)} and ${formatNumber(
+        b,
+      )} to the nearest hundred first. Then ${operation === "+" ? "add" : "subtract"} the friendly numbers.`,
+      workedExample: `${formatNumber(a)} ${operation} ${formatNumber(
+        b,
+      )} is about ${formatNumber(roundedA)} ${operation} ${formatNumber(
+        roundedB,
+      )} = ${formatNumber(answer)}.`,
+    };
+  }
+
+  const additionFirst = index % 2 === 0;
+  let a = 400;
+  let b = 200;
+  let c = 120;
+  if (additionFirst) {
+    for (let attempt = 0; attempt < 300; attempt += 1) {
+      a = randomInt(random, 150, 620);
+      b = randomInt(random, 150, 340);
+      c = randomInt(random, 80, 220);
+      if (roundTo(a, 100) + roundTo(b, 100) - roundTo(c, 100) > 0) {
+        break;
+      }
+    }
+  } else {
+    for (let attempt = 0; attempt < 300; attempt += 1) {
+      a = randomInt(random, 600, 940);
+      b = randomInt(random, 120, 320);
+      c = randomInt(random, 100, 260);
+      if (roundTo(a, 100) - roundTo(b, 100) + roundTo(c, 100) > 0) {
+        break;
+      }
+    }
+  }
+  const roundedA = roundTo(a, 100);
+  const roundedB = roundTo(b, 100);
+  const roundedC = roundTo(c, 100);
+  const firstOperation = additionFirst ? "+" : "−";
+  const secondOperation = additionFirst ? "−" : "+";
+  const answer = additionFirst
+    ? roundedA + roundedB - roundedC
+    : roundedA - roundedB + roundedC;
+  const story = additionFirst
+    ? `Eythen counts ${formatNumber(
+        a,
+      )} fans in the north stand and ${formatNumber(
+        b,
+      )} in the south stand. Then ${formatNumber(c)} fans leave.`
+    : `A tower starts with ${formatNumber(
+        a,
+      )} supply packs. The crew uses ${formatNumber(
+        b,
+      )}, then a delivery adds ${formatNumber(c)}.`;
+  const question = additionFirst
+    ? "About how many fans are still there?"
+    : "About how many supply packs are there now?";
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "estimation",
+    standard: "3.ANR.6",
+    story,
+    question,
+    answer,
+    visual: {
+      type: "estimate",
+      rows: [
+        { original: a, rounded: roundedA },
+        { original: b, rounded: roundedB },
+        { original: c, rounded: roundedC },
+      ],
+      operations: [firstOperation, secondOperation],
+      unit: additionFirst ? "fans" : "supply packs",
+    },
+    strategies: ["round-to-estimate", "place-value", "partial-sums"],
+    explanationFrames: [
+      `Round each number to the nearest hundred: ${formatNumber(
+        a,
+      )} → ${formatNumber(roundedA)}, ${formatNumber(b)} → ${formatNumber(
+        roundedB,
+      )}, and ${formatNumber(c)} → ${formatNumber(roundedC)}.`,
+      `Compute with the friendly numbers: ${formatNumber(
+        roundedA,
+      )} ${firstOperation} ${formatNumber(roundedB)} ${secondOperation} ${formatNumber(
+        roundedC,
+      )} = ${formatNumber(answer)}.`,
+      `So the real amount is about ${formatNumber(answer)}.`,
+    ],
+    hint: `Round ${formatNumber(a)}, ${formatNumber(b)}, and ${formatNumber(
+      c,
+    )} to the nearest hundred first. Then ${firstOperation === "+" ? "add" : "subtract"} and ${
+      secondOperation === "+" ? "add" : "subtract"
+    } the friendly numbers.`,
+    workedExample: `${formatNumber(roundedA)} ${firstOperation} ${formatNumber(
+      roundedB,
+    )} ${secondOperation} ${formatNumber(roundedC)} = ${formatNumber(answer)}.`,
+  };
+}
+
 function generateChallenge(
   mission: Mission,
   random: () => number,
@@ -1417,6 +2191,14 @@ function generateChallenge(
       return equivalentFractionsChallenge(mission, random, difficulty, index);
     case "compare-fractions":
       return compareFractionsChallenge(mission, random, difficulty, index);
+    case "place-value":
+      return placeValueChallenge(mission, random, difficulty, index);
+    case "expanded-form":
+      return expandedFormChallenge(mission, random, difficulty, index);
+    case "add-subtract":
+      return addSubtractChallenge(mission, random, difficulty, index);
+    case "estimation":
+      return estimationChallenge(mission, random, difficulty, index);
   }
 }
 
@@ -1555,6 +2337,84 @@ function fractionStrategyHint(strategy: StrategyId, challenge: Challenge): strin
   }
 }
 
+/**
+ * Strategy nudges for the Number Skyline missions. Returning null lets the
+ * original multiplication/division hints handle strategies they already cover.
+ */
+function numberStrategyHint(strategy: StrategyId, challenge: Challenge): string | null {
+  const visual = challenge.visual;
+
+  switch (strategy) {
+    case "place-value":
+      if (visual.type === "place-value-chart") {
+        return `Each place is worth ten times the place to its right. The highlighted digit is in the ${visual.highlight} place.`;
+      }
+      if (visual.type === "base-ten-blocks") {
+        return "Read the blocks by place: each thousand is 1,000, each hundred is 100, each ten is 10, and each one is 1.";
+      }
+      if (visual.type === "expanded-form") {
+        return "Match each place-value part to its place: thousands, hundreds, tens, then ones.";
+      }
+      return null;
+    case "expanded-form":
+      if (visual.type === "expanded-form") {
+        if (visual.missingIndex !== undefined) {
+          return `The whole number is ${formatNumber(
+            visual.value,
+          )}. Add the parts you can see, then find what is still missing.`;
+        }
+        return `Add the place-value parts: ${visual.parts
+          .map(formatNumber)
+          .join(" + ")}.`;
+      }
+      if (visual.type === "place-value-chart") {
+        return "Write each digit with its place value, then add the parts.";
+      }
+      return null;
+    case "partial-sums":
+      if (visual.type === "split-calculation") {
+        return `Break both numbers by place: ${formatNumber(
+          visual.a,
+        )} = ${expandedText(visual.a)} and ${formatNumber(
+          visual.b,
+        )} = ${expandedText(visual.b)}. Work one place at a time.`;
+      }
+      if (visual.type === "expanded-form") {
+        return "Add the hundreds, tens, and ones separately, then combine the partial sums.";
+      }
+      return "Break each number into hundreds, tens, and ones. Work one place at a time.";
+    case "regroup":
+      return "If a column reaches 10 or more, regroup 10 into the next place. If you cannot subtract, borrow from the next place.";
+    case "count-up":
+      if (visual.type === "split-calculation" && visual.operation === "−") {
+        return `Start at ${formatNumber(
+          visual.b,
+        )} and count up to ${formatNumber(visual.a)}. The number of steps is the difference.`;
+      }
+      return "Start at the smaller number and count up to the larger number.";
+    case "round-to-estimate":
+      if (visual.type === "rounding-line") {
+        const lowerDistance = visual.value - visual.lower;
+        const upperDistance = visual.upper - visual.value;
+        return `${formatNumber(visual.value)} is between ${formatNumber(
+          visual.lower,
+        )} and ${formatNumber(visual.upper)}. It is ${lowerDistance} away from ${formatNumber(
+          visual.lower,
+        )} and ${upperDistance} away from ${formatNumber(visual.upper)}.`;
+      }
+      if (visual.type === "estimate") {
+        return `Round each number to a friendly benchmark: ${visual.rows
+          .map(
+            (row) => `${formatNumber(row.original)} → ${formatNumber(row.rounded)}`,
+          )
+          .join(", ")}. Then compute.`;
+      }
+      return "Round each number to a friendly benchmark, then compute.";
+    default:
+      return null;
+  }
+}
+
 /** A short nudge that guides thinking without giving away the final answer. */
 export function getStrategyHint(strategy: StrategyId, challenge: Challenge): string {
   switch (strategy) {
@@ -1566,6 +2426,11 @@ export function getStrategyHint(strategy: StrategyId, challenge: Challenge): str
       return fractionStrategyHint(strategy, challenge);
     default:
       break;
+  }
+
+  const numberHint = numberStrategyHint(strategy, challenge);
+  if (numberHint) {
+    return numberHint;
   }
 
   if (challenge.difficulty !== "easy") {
@@ -1641,5 +2506,7 @@ export function getStrategyHint(strategy: StrategyId, challenge: Challenge): str
     }
     case "recall":
       return `This is a fact to know by heart: ${a} × ${b} = ${product}.`;
+    default:
+      return challenge.hint;
   }
 }

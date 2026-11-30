@@ -60,7 +60,7 @@ export const DISTRICTS: District[] = [
     mission: "Climb buildings floor by floor and read big numbers on city signs.",
     description:
       "Number Skyline reaches 10,000. Eythen reads and compares big numbers, uses expanded form, and adds or subtracts within 1,000.",
-    status: "coming-soon",
+    status: "built",
     phase: 2,
   },
   {

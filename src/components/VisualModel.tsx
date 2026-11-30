@@ -1,5 +1,5 @@
-import type { CSSProperties } from "react";
-import type { Challenge } from "../lib/webWarehouse";
+import { Fragment, type CSSProperties } from "react";
+import type { Challenge, PlaceName } from "../lib/webWarehouse";
 import type { StrategyId } from "../lib/strategies";
 
 interface VisualModelProps {
@@ -141,6 +141,243 @@ function FractionNumberLine({
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+
+function formatValue(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+function countLabel(count: number, singular: string): string {
+  return `${count} ${count === 1 ? singular : `${singular}s`}`;
+}
+
+function PlaceValueChart({
+  value,
+  highlight,
+}: {
+  value: number;
+  highlight?: PlaceName;
+}) {
+  const places: { id: PlaceName; label: string; worth: number }[] = [
+    { id: "thousands", label: "Thousands", worth: 1000 },
+    { id: "hundreds", label: "Hundreds", worth: 100 },
+    { id: "tens", label: "Tens", worth: 10 },
+    { id: "ones", label: "Ones", worth: 1 },
+  ].filter((place) => value >= 1000 || place.id !== "thousands") as {
+    id: PlaceName;
+    label: string;
+    worth: number;
+  }[];
+
+  const digits: Record<PlaceName, number> = {
+    thousands: Math.floor(value / 1000) % 10,
+    hundreds: Math.floor(value / 100) % 10,
+    tens: Math.floor(value / 10) % 10,
+    ones: value % 10,
+  };
+
+  return (
+    <div
+      className="place-value-chart"
+      role="img"
+      aria-label={`Place value chart for ${formatValue(value)}`}
+    >
+      {places.map((place) => (
+        <div
+          key={place.id}
+          className={`place-column ${highlight === place.id ? "highlight" : ""}`}
+        >
+          <span className="place-digit">{digits[place.id]}</span>
+          <span className="place-name">{place.label}</span>
+          <span className="place-worth">{formatValue(place.worth)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BaseTenBlocks({
+  thousands,
+  hundreds,
+  tens,
+  ones,
+  unit,
+}: {
+  thousands: number;
+  hundreds: number;
+  tens: number;
+  ones: number;
+  unit: string;
+}) {
+  const groups = [
+    { id: "thousands", label: "thousand", count: thousands, value: "1,000" },
+    { id: "hundreds", label: "hundred", count: hundreds, value: "100" },
+    { id: "tens", label: "ten", count: tens, value: "10" },
+    { id: "ones", label: "one", count: ones, value: "1" },
+  ].filter((group) => group.count > 0);
+
+  return (
+    <div
+      className="base-ten"
+      role="img"
+      aria-label={`${countLabel(thousands, "thousand")}, ${countLabel(
+        hundreds,
+        "hundred",
+      )}, ${countLabel(tens, "ten")}, and ${countLabel(ones, "one")} of ${unit}`}
+    >
+      {groups.map((group) => (
+        <div className="base-ten-group" key={group.id}>
+          <span className="base-ten-count">
+            {countLabel(group.count, group.label)}
+          </span>
+          <div className="base-ten-blocks">
+            {Array.from({ length: group.count }, (_, index) => (
+              <span key={index} className={`base-ten-block ${group.id}`}>
+                {group.value}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ExpandedForm({
+  parts,
+  missingIndex,
+}: {
+  parts: number[];
+  missingIndex?: number;
+}) {
+  return (
+    <div
+      className="expanded-form"
+      role="img"
+      aria-label="Number broken into place-value parts"
+    >
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 ? <span className="expanded-operator">+</span> : null}
+          <span
+            className={`expanded-part ${
+              missingIndex === index ? "missing" : ""
+            }`}
+          >
+            {missingIndex === index ? "?" : formatValue(part)}
+          </span>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+function SplitCalculation({
+  a,
+  b,
+  operation,
+  nextStep,
+  unit,
+}: {
+  a: number;
+  b: number;
+  operation: "+" | "−";
+  nextStep?: { operation: "+" | "−"; value: number };
+  unit: string;
+}) {
+  return (
+    <div
+      className="split-calculation"
+      role="img"
+      aria-label={`${formatValue(a)} ${operation} ${formatValue(b)}${
+        nextStep ? ` ${nextStep.operation} ${formatValue(nextStep.value)}` : ""
+      }`}
+    >
+      <div className="calc-row">
+        <span className="calc-number">{formatValue(a)}</span>
+      </div>
+      <div className="calc-row">
+        <span className="calc-operator">{operation}</span>
+        <span className="calc-number">{formatValue(b)}</span>
+      </div>
+      {nextStep ? (
+        <div className="calc-row">
+          <span className="calc-operator">{nextStep.operation}</span>
+          <span className="calc-number">{formatValue(nextStep.value)}</span>
+        </div>
+      ) : null}
+      <span className="calc-line" />
+      <div className="calc-row">
+        <span className="calc-number calc-unknown">?</span>
+      </div>
+      <span className="calc-unit">{unit}</span>
+    </div>
+  );
+}
+
+function RoundingLine({
+  value,
+  lower,
+  upper,
+  step,
+}: {
+  value: number;
+  lower: number;
+  upper: number;
+  step: number;
+}) {
+  const position = Math.min(100, Math.max(0, ((value - lower) / step) * 100));
+  return (
+    <div
+      className="rounding-line-wrap"
+      role="img"
+      aria-label={`Number line showing ${formatValue(
+        value,
+      )} between ${formatValue(lower)} and ${formatValue(upper)}`}
+    >
+      <div className="rounding-line">
+        <span className="rounding-end lower">{formatValue(lower)}</span>
+        <span className="rounding-end upper">{formatValue(upper)}</span>
+        <span className="rounding-marker" style={{ left: `${position}%` }}>
+          {formatValue(value)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function EstimateTable({
+  rows,
+  operations,
+}: {
+  rows: { original: number; rounded: number }[];
+  operations: ("+" | "−")[];
+}) {
+  return (
+    <div
+      className="estimate-table"
+      role="img"
+      aria-label="Numbers rounded to friendly benchmarks"
+    >
+      <div className="estimate-head">
+        <span />
+        <span>Number</span>
+        <span />
+        <span>Friendly</span>
+      </div>
+      {rows.map((row, index) => (
+        <div className="estimate-row" key={index}>
+          <span className="estimate-op">
+            {index === 0 ? "" : operations[index - 1]}
+          </span>
+          <span className="estimate-actual">{formatValue(row.original)}</span>
+          <span className="estimate-arrow">→</span>
+          <span className="estimate-rounded">{formatValue(row.rounded)}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -465,6 +702,120 @@ export default function VisualModel({ challenge, strategy }: VisualModelProps) {
           <p className="model-note">
             Both pizzas are the same size. The bottom is cut into{" "}
             {visual.toParts} equal slices.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "place-value-chart") {
+    return (
+      <div className="model model-number">
+        <PlaceValueChart value={visual.value} highlight={visual.highlight} />
+        {strategy === "place-value" || strategy === "expanded-form" ? (
+          <p className="model-note">
+            Each place is worth ten times the place to its right.
+            {visual.highlight
+              ? ` The highlighted digit is in the ${visual.highlight} place.`
+              : ""}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "base-ten-blocks") {
+    return (
+      <div className="model model-number">
+        <BaseTenBlocks
+          thousands={visual.thousands}
+          hundreds={visual.hundreds}
+          tens={visual.tens}
+          ones={visual.ones}
+          unit={visual.unit}
+        />
+        {strategy === "place-value" ? (
+          <p className="model-note">
+            Count each block by its place value, then add the parts.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "expanded-form") {
+    return (
+      <div className="model model-number">
+        <ExpandedForm
+          parts={visual.parts}
+          missingIndex={visual.missingIndex}
+        />
+        {strategy === "expanded-form" ? (
+          <p className="model-note">
+            {visual.missingIndex !== undefined
+              ? `The whole number is ${formatValue(visual.value)}. Add the parts you can see.`
+              : "Add the place-value parts to build the standard form."}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "split-calculation") {
+    return (
+      <div className="model model-number">
+        <SplitCalculation
+          a={visual.a}
+          b={visual.b}
+          operation={visual.operation}
+          nextStep={visual.nextStep}
+          unit={visual.unit}
+        />
+        {strategy === "partial-sums" ? (
+          <p className="model-note">
+            Break both numbers into hundreds, tens, and ones. Work one place at
+            a time.
+          </p>
+        ) : null}
+        {strategy === "count-up" && visual.operation === "−" ? (
+          <p className="model-note">
+            Count up from {formatValue(visual.b)} to {formatValue(visual.a)}.
+          </p>
+        ) : null}
+        {strategy === "regroup" ? (
+          <p className="model-note">
+            Regroup or borrow when a place has too many or too few.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "rounding-line") {
+    return (
+      <div className="model model-number">
+        <RoundingLine
+          value={visual.value}
+          lower={visual.lower}
+          upper={visual.upper}
+          step={visual.step}
+        />
+        {strategy === "round-to-estimate" ? (
+          <p className="model-note">
+            The number is between the two friendly marks. Pick the closer one.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "estimate") {
+    return (
+      <div className="model model-number">
+        <EstimateTable rows={visual.rows} operations={visual.operations} />
+        {strategy === "round-to-estimate" ? (
+          <p className="model-note">
+            Compute with the friendly numbers to estimate the real answer.
           </p>
         ) : null}
       </div>
