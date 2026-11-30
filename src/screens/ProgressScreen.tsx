@@ -237,13 +237,13 @@ export default function ProgressScreen({
               ...option,
               count: challengeCountForDifficulty(mission, option.id),
               solved: missionProgress.completedChallenges.filter((id) =>
-                id.startsWith(`${mission.id}-${option.id}-`),
+                id.startsWith(`${mission.id}-reasoning2-${option.id}-`),
               ).length,
             }));
             const legacySolved = missionProgress.completedChallenges.filter(
               (id) =>
                 !DIFFICULTY_OPTIONS.some((option) =>
-                  id.startsWith(`${mission.id}-${option.id}-`),
+                  id.startsWith(`${mission.id}-reasoning2-${option.id}-`),
                 ),
             ).length;
             return (
@@ -272,7 +272,7 @@ export default function ProgressScreen({
                     ))}
                     {legacySolved > 0 ? (
                       <span className="chip neutral">
-                        Before levels · {legacySolved} solved
+                        Earlier set · {legacySolved} solved
                       </span>
                     ) : null}
                   </div>

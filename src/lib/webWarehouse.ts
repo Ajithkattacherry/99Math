@@ -58,6 +58,7 @@ export type VisualModel =
 export interface Challenge {
   id: string;
   missionId: string;
+  difficulty: ChallengeDifficulty;
   skill: SkillId;
   standard: StandardCode;
   story: string;
@@ -77,13 +78,12 @@ export const DIFFICULTY_OPTIONS: {
   label: string;
   description: string;
 }[] = [
-  { id: "easy", label: "Easy", description: "Smaller numbers and practice facts." },
-  { id: "medium", label: "Medium", description: "More number combinations to solve." },
-  { id: "hard", label: "Hard", description: "Larger factors and trickier facts." },
+  { id: "easy", label: "Easy", description: "One clear step with a helpful model." },
+  { id: "medium", label: "Medium", description: "Connect two facts or follow a short plan." },
+  { id: "hard", label: "Hard", description: "Solve a multi-step problem and combine your results." },
 ];
 
 interface DifficultySettings {
-  extraChallenges: number;
   groupsMax: number;
   factorMax: number;
   arrayRowsMax: number;
@@ -100,14 +100,13 @@ interface DifficultySettings {
 
 const DIFFICULTY_SETTINGS: Record<ChallengeDifficulty, DifficultySettings> = {
   easy: {
-    extraChallenges: 0,
     groupsMax: 4,
     factorMax: 5,
     arrayRowsMax: 4,
     arrayColumnsMax: 5,
-    decomposeRowsMax: 7,
+    decomposeRowsMax: 6,
     decomposeColumnsMin: 2,
-    decomposeColumnsMax: 5,
+    decomposeColumnsMax: 3,
     tensMax: 3,
     inverseMax: 5,
     fluencyFactors: [0, 1, 2, 5, 10],
@@ -115,42 +114,40 @@ const DIFFICULTY_SETTINGS: Record<ChallengeDifficulty, DifficultySettings> = {
     fluencyMultiplierMax: 5,
   },
   medium: {
-    extraChallenges: 2,
-    groupsMax: 6,
-    factorMax: 10,
-    arrayRowsMax: 6,
-    arrayColumnsMax: 10,
-    decomposeRowsMax: 9,
-    decomposeColumnsMin: 4,
-    decomposeColumnsMax: 9,
-    tensMax: 6,
-    inverseMax: 9,
-    fluencyFactors: [0, 1, 2, 5, 10],
-    fluencyMultiplierMin: 0,
-    fluencyMultiplierMax: 10,
-  },
-  hard: {
-    extraChallenges: 4,
-    groupsMax: 10,
-    factorMax: 10,
-    arrayRowsMax: 10,
-    arrayColumnsMax: 10,
-    decomposeRowsMax: 10,
-    decomposeColumnsMin: 6,
-    decomposeColumnsMax: 10,
-    tensMax: 10,
-    inverseMax: 10,
+    groupsMax: 5,
+    factorMax: 7,
+    arrayRowsMax: 5,
+    arrayColumnsMax: 7,
+    decomposeRowsMax: 7,
+    decomposeColumnsMin: 3,
+    decomposeColumnsMax: 6,
+    tensMax: 4,
+    inverseMax: 7,
     fluencyFactors: [3, 4, 6, 7, 8, 9],
     fluencyMultiplierMin: 2,
-    fluencyMultiplierMax: 10,
+    fluencyMultiplierMax: 8,
+  },
+  hard: {
+    groupsMax: 5,
+    factorMax: 7,
+    arrayRowsMax: 5,
+    arrayColumnsMax: 7,
+    decomposeRowsMax: 8,
+    decomposeColumnsMin: 3,
+    decomposeColumnsMax: 7,
+    tensMax: 4,
+    inverseMax: 7,
+    fluencyFactors: [3, 4, 6, 7, 8, 9],
+    fluencyMultiplierMin: 2,
+    fluencyMultiplierMax: 8,
   },
 };
 
 export function challengeCountForDifficulty(
   mission: Mission,
-  difficulty: ChallengeDifficulty,
+  _difficulty: ChallengeDifficulty,
 ): number {
-  return mission.challengeCount + DIFFICULTY_SETTINGS[difficulty].extraChallenges;
+  return mission.challengeCount;
 }
 
 interface StoryTemplate {
@@ -253,21 +250,21 @@ const DECOMPOSE_STORIES: StoryTemplate[] = [
 const TENS_STORIES: StoryTemplate[] = [
   {
     setup: (groups, tens) =>
-      `${groups} supply trucks arrive. Each truck carries ${tens} stacks of 10 boxes.`,
+      `${groups} supply trucks arrive. Each truck carries ${tens} ${tens === 1 ? "stack" : "stacks"} of 10 boxes.`,
     question: "How many boxes arrive in all?",
     unit: "boxes",
     groupLabel: "Truck",
   },
   {
     setup: (groups, tens) =>
-      `Eythen loads ${groups} carts with ${tens} bundles of 10 web cartridges.`,
+      `Eythen loads ${groups} carts with ${tens} ${tens === 1 ? "bundle" : "bundles"} of 10 web cartridges.`,
     question: "How many cartridges are loaded?",
     unit: "cartridges",
     groupLabel: "Cart",
   },
   {
     setup: (groups, tens) =>
-      `The city store gets ${groups} deliveries. Each delivery has ${tens} boxes of 10 snacks.`,
+      `The city store gets ${groups} deliveries. Each delivery has ${tens} ${tens === 1 ? "box" : "boxes"} of 10 snacks.`,
     question: "How many snacks are delivered?",
     unit: "snacks",
     groupLabel: "Delivery",
@@ -380,6 +377,11 @@ function randomInt(random: () => number, min: number, max: number): number {
   return min + Math.floor(random() * (max - min + 1));
 }
 
+function pluralGroupLabel(label: string): string {
+  const normalized = label.toLowerCase();
+  return normalized.endsWith("x") ? `${normalized}es` : `${normalized}s`;
+}
+
 function additionSentence(times: number, value: number): string {
   if (times <= 0) {
     return "0";
@@ -403,7 +405,7 @@ function challengeId(
   difficulty: ChallengeDifficulty,
   index: number,
 ): string {
-  return `${mission.id}-${difficulty}-${index}`;
+  return `${mission.id}-reasoning2-${difficulty}-${index}`;
 }
 
 function equalGroupsChallenge(
@@ -416,31 +418,68 @@ function equalGroupsChallenge(
   const story = pick(EQUAL_GROUP_STORIES, random);
   const groups = randomInt(random, 2, settings.groupsMax);
   const groupSize = randomInt(random, 2, settings.factorMax);
-  const total = groups * groupSize;
+  const firstTotal = groups * groupSize;
+  let storyText = story.setup(groups, groupSize);
+  let question = story.question;
+  let answer = firstTotal;
+  let explanationFrames = [
+    `I made ${groups} equal groups of ${groupSize}, so ${groups} × ${groupSize} = ${firstTotal}.`,
+    `I skip-counted ${groups} times by ${groupSize} and reached ${firstTotal}.`,
+    `I used repeated addition: ${additionSentence(groups, groupSize)} = ${firstTotal}.`,
+  ];
+  let hint = `There are ${groups} groups. Each group has ${groupSize}. Count one group, then count the groups.`;
+  let workedExample = `${groups} groups of ${groupSize} = ${groups} × ${groupSize} = ${firstTotal}.`;
+
+  if (difficulty === "medium") {
+    const extraPerGroup = 2;
+    const addedTotal = groups * extraPerGroup;
+    answer = firstTotal + addedTotal;
+    storyText = `${storyText} A helper adds ${extraPerGroup} more ${story.unit} to every group.`;
+    question = `How many ${story.unit} are there after the helper is done?`;
+    explanationFrames = [
+      `First I found the original amount: ${groups} × ${groupSize} = ${firstTotal}.`,
+      `The helper adds ${extraPerGroup} to each of ${groups} groups, so that is ${groups} × ${extraPerGroup} = ${addedTotal} more.`,
+      `I combined the two amounts: ${firstTotal} + ${addedTotal} = ${answer}.`,
+    ];
+    hint = `Find the original total first. Then count the extra ${extraPerGroup} items in each of the ${groups} groups.`;
+    workedExample = `${groups} × ${groupSize} = ${firstTotal}; ${groups} × ${extraPerGroup} = ${addedTotal}; ${firstTotal} + ${addedTotal} = ${answer}.`;
+  } else if (difficulty === "hard") {
+    const secondGroups = randomInt(random, 2, 3);
+    const secondGroupSize = randomInt(random, 2, 4);
+    const secondTotal = secondGroups * secondGroupSize;
+    answer = firstTotal + secondTotal;
+    storyText = `${storyText} Another team prepares ${secondGroups} more groups with ${secondGroupSize} ${story.unit} in each group.`;
+    question = `How many ${story.unit} are there altogether?`;
+    explanationFrames = [
+      `The first set has ${groups} × ${groupSize} = ${firstTotal}.`,
+      `The second set has ${secondGroups} × ${secondGroupSize} = ${secondTotal}.`,
+      `I added both totals: ${firstTotal} + ${secondTotal} = ${answer}.`,
+    ];
+    hint = `Find each set's total separately. Then add the two totals together.`;
+    workedExample = `${groups} × ${groupSize} = ${firstTotal}; ${secondGroups} × ${secondGroupSize} = ${secondTotal}; ${firstTotal} + ${secondTotal} = ${answer}.`;
+  }
+
   return {
     id: challengeId(mission, difficulty, index),
     missionId: mission.id,
+    difficulty,
     skill: "equal-groups",
     standard: "3.ANR.3",
-    story: story.setup(groups, groupSize),
-    question: story.question,
-    answer: total,
+    story: storyText,
+    question,
+    answer,
     visual: {
       type: "groups",
       groups,
       groupSize,
-      total,
+      total: firstTotal,
       unit: story.unit,
       groupLabel: story.groupLabel,
     },
     strategies: ["equal-groups", "skip-count", "repeated-addition"],
-    explanationFrames: [
-      `I made ${groups} equal groups of ${groupSize}, so ${groups} × ${groupSize} = ${total}.`,
-      `I skip-counted ${groups} times by ${groupSize} and reached ${total}.`,
-      `I used repeated addition: ${additionSentence(groups, groupSize)} = ${total}.`,
-    ],
-    hint: `There are ${groups} groups. Each group has ${groupSize}. Count one group, then count the groups.`,
-    workedExample: `${groups} groups of ${groupSize} = ${groups} × ${groupSize} = ${total}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -454,24 +493,60 @@ function arraysChallenge(
   const story = pick(ARRAY_STORIES, random);
   const rows = randomInt(random, 2, settings.arrayRowsMax);
   const columns = randomInt(random, 2, settings.arrayColumnsMax);
-  const total = rows * columns;
+  const firstTotal = rows * columns;
+  let storyText = story.setup(rows, columns);
+  let question = story.question;
+  let answer = firstTotal;
+  let explanationFrames = [
+    `I saw ${rows} rows of ${columns}, so ${rows} × ${columns} = ${firstTotal}.`,
+    `I skip-counted ${rows} times by ${columns} and reached ${firstTotal}.`,
+    `I flipped the array: ${columns} columns of ${rows} also makes ${firstTotal}.`,
+  ];
+  let hint = `There are ${rows} rows. Each row has ${columns}. Count one row, then count the rows.`;
+  let workedExample = `${rows} rows of ${columns} = ${rows} × ${columns} = ${firstTotal}.`;
+
+  if (difficulty === "medium") {
+    const extraRowTotal = columns;
+    answer = firstTotal + extraRowTotal;
+    storyText = `${storyText} The team adds one more full row with ${columns} ${story.unit}.`;
+    question = `How many ${story.unit} are there after the new row is added?`;
+    explanationFrames = [
+      `The first ${rows} rows hold ${rows} × ${columns} = ${firstTotal}.`,
+      `The new row adds ${columns} more ${story.unit}.`,
+      `I combined them: ${firstTotal} + ${columns} = ${answer}.`,
+    ];
+    hint = `Find the total in the rows already shown. Then add the ${columns} items in the new row.`;
+    workedExample = `${rows} × ${columns} = ${firstTotal}; ${firstTotal} + ${columns} = ${answer}.`;
+  } else if (difficulty === "hard") {
+    const secondRows = randomInt(random, 2, 3);
+    const secondColumns = randomInt(random, 2, 4);
+    const secondTotal = secondRows * secondColumns;
+    answer = firstTotal + secondTotal;
+    storyText = `${storyText} A second array has ${secondRows} rows with ${secondColumns} ${story.unit} in each row.`;
+    question = `How many ${story.unit} are in both arrays altogether?`;
+    explanationFrames = [
+      `The first array has ${rows} × ${columns} = ${firstTotal}.`,
+      `The second array has ${secondRows} × ${secondColumns} = ${secondTotal}.`,
+      `I added the two arrays: ${firstTotal} + ${secondTotal} = ${answer}.`,
+    ];
+    hint = `Find the number in each array separately. Then add the two totals.`;
+    workedExample = `${rows} × ${columns} = ${firstTotal}; ${secondRows} × ${secondColumns} = ${secondTotal}; ${firstTotal} + ${secondTotal} = ${answer}.`;
+  }
+
   return {
     id: challengeId(mission, difficulty, index),
     missionId: mission.id,
+    difficulty,
     skill: "arrays",
     standard: "3.ANR.3",
-    story: story.setup(rows, columns),
-    question: story.question,
-    answer: total,
+    story: storyText,
+    question,
+    answer,
     visual: { type: "array", rows, columns, unit: story.unit },
     strategies: ["array-rows", "skip-count", "commutative"],
-    explanationFrames: [
-      `I saw ${rows} rows of ${columns}, so ${rows} × ${columns} = ${total}.`,
-      `I skip-counted ${rows} times by ${columns} and reached ${total}.`,
-      `I flipped the array: ${columns} columns of ${rows} also makes ${total}.`,
-    ],
-    hint: `There are ${rows} rows. Each row has ${columns}. Count one row, then count the rows.`,
-    workedExample: `${rows} rows of ${columns} = ${rows} × ${columns} = ${total}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -489,19 +564,62 @@ function decomposeChallenge(
     settings.decomposeColumnsMin,
     settings.decomposeColumnsMax,
   );
-  const total = rows * columns;
-  const firstPart = 5;
+  const firstPart = difficulty === "medium" ? randomInt(random, 3, 5) : 5;
   const secondPart = rows - firstPart;
+  const total = rows * columns;
   const firstProduct = firstPart * columns;
   const secondProduct = secondPart * columns;
+  let storyText = story.setup(rows, columns);
+  let question = story.question;
+  let answer = total;
+  let explanationFrames = [
+    `I broke ${rows} into ${firstPart} + ${secondPart}. ${firstPart} × ${columns} = ${firstProduct}, and ${secondPart} × ${columns} = ${secondProduct}. ${firstProduct} + ${secondProduct} = ${total}.`,
+    `I knew ${firstPart} × ${columns} = ${firstProduct}, then added ${secondPart} more groups of ${columns}: ${firstProduct} + ${secondProduct} = ${total}.`,
+    `I used a smaller fact and adjusted to reach ${total}.`,
+  ];
+  let hint = `Split the ${rows} rows into ${firstPart} rows and ${secondPart} rows. Find each part, then add.`;
+  let workedExample = `${firstPart} × ${columns} = ${firstProduct}; ${secondPart} × ${columns} = ${secondProduct}; ${firstProduct} + ${secondProduct} = ${total}.`;
+
+  if (difficulty === "medium") {
+    answer = secondProduct;
+    storyText = `An array has ${rows} rows with ${columns} ${story.unit} in each row. The first ${firstPart} rows are already counted.`;
+    question = `How many ${story.unit} are in the remaining rows?`;
+    explanationFrames = [
+      `I found the rows still to count: ${rows} − ${firstPart} = ${secondPart}.`,
+      `The remaining rows hold ${secondPart} × ${columns} = ${answer} ${story.unit}.`,
+      `I split the array into a packed part and a part still to fill, then counted the second part.`,
+    ];
+    hint = `First find how many rows remain. Then multiply that row count by the number of ${story.unit} in each row.`;
+    workedExample = `${rows} − ${firstPart} = ${secondPart} rows; ${secondPart} × ${columns} = ${answer} ${story.unit}.`;
+  } else if (difficulty === "hard") {
+    const secondRows = randomInt(random, 6, settings.decomposeRowsMax);
+    const secondColumns = randomInt(random, settings.decomposeColumnsMin, settings.decomposeColumnsMax);
+    const secondFirstPart = 5;
+    const secondRemainingRows = secondRows - secondFirstPart;
+    const secondFirstProduct = secondFirstPart * secondColumns;
+    const secondRemainingProduct = secondRemainingRows * secondColumns;
+    const secondTotal = secondRows * secondColumns;
+    answer = total + secondTotal;
+    storyText = `${story.setup(rows, columns)} A second array has ${secondRows} rows with ${secondColumns} ${story.unit} in each row.`;
+    question = `How many ${story.unit} are in both arrays altogether?`;
+    explanationFrames = [
+      `For the first array, ${firstPart} × ${columns} = ${firstProduct} and ${secondPart} × ${columns} = ${secondProduct}, so it has ${total} ${story.unit}.`,
+      `For the second array, ${secondFirstPart} × ${secondColumns} = ${secondFirstProduct} and ${secondRemainingRows} × ${secondColumns} = ${secondRemainingProduct}, so it has ${secondTotal} ${story.unit}.`,
+      `I combined both arrays: ${total} + ${secondTotal} = ${answer} ${story.unit}.`,
+    ];
+    hint = `Decompose each array into easier parts. Find each array's total, then add the totals.`;
+    workedExample = `First array: ${firstProduct} + ${secondProduct} = ${total}; second array: ${secondFirstProduct} + ${secondRemainingProduct} = ${secondTotal}; ${total} + ${secondTotal} = ${answer}.`;
+  }
+
   return {
     id: challengeId(mission, difficulty, index),
     missionId: mission.id,
+    difficulty,
     skill: "decompose",
     standard: "3.ANR.5",
-    story: story.setup(rows, columns),
-    question: story.question,
-    answer: total,
+    story: storyText,
+    question,
+    answer,
     visual: {
       type: "array",
       rows,
@@ -510,13 +628,9 @@ function decomposeChallenge(
       unit: story.unit,
     },
     strategies: ["decompose", "add-a-group", "doubling"],
-    explanationFrames: [
-      `I broke ${rows} into 5 + ${secondPart}. 5 × ${columns} = ${firstProduct}, and ${secondPart} × ${columns} = ${secondProduct}. ${firstProduct} + ${secondProduct} = ${total}.`,
-      `I knew 5 × ${columns} = ${firstProduct}, then added ${secondPart} more groups of ${columns}: ${firstProduct} + ${secondProduct} = ${total}.`,
-      `I used a smaller fact and adjusted to reach ${total}.`,
-    ],
-    hint: `Split the ${rows} rows into 5 rows and ${secondPart} rows. Find each part, then add.`,
-    workedExample: `5 × ${columns} = ${firstProduct}; ${secondPart} × ${columns} = ${secondProduct}; ${firstProduct} + ${secondProduct} = ${total}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -530,24 +644,61 @@ function tensChallenge(
   const story = pick(TENS_STORIES, random);
   const groups = randomInt(random, 2, settings.groupsMax);
   const tens = randomInt(random, 1, settings.tensMax);
-  const total = groups * tens * 10;
+  const firstTotal = groups * tens * 10;
+  let storyText = story.setup(groups, tens);
+  let question = story.question;
+  let answer = firstTotal;
+  let explanationFrames = [
+    `${groups} × ${tens} tens = ${groups * tens} tens = ${firstTotal}.`,
+    `I skip-counted ${groups} times by ${tens * 10} and reached ${firstTotal}.`,
+    `I used repeated addition: ${additionSentence(groups, tens * 10)} = ${firstTotal}.`,
+  ];
+  let hint = `Think of ${tens * 10} as ${tens} tens. Multiply ${groups} × ${tens} = ${groups * tens}, then add the zero.`;
+  let workedExample = `${groups} × ${tens * 10} = ${groups} × ${tens} tens = ${groups * tens} tens = ${firstTotal}.`;
+
+  if (difficulty === "medium") {
+    const extraTens = 2;
+    const extraTotal = extraTens * 10;
+    answer = firstTotal + extraTotal;
+    storyText = `${storyText} A helper brings ${extraTens} more stacks of 10 ${story.unit}.`;
+    question = `How many ${story.unit} are there altogether?`;
+    explanationFrames = [
+      `The first delivery brings ${groups} × ${tens} tens = ${firstTotal} ${story.unit}.`,
+      `${extraTens} more stacks of 10 make ${extraTens} × 10 = ${extraTotal} ${story.unit}.`,
+      `I add both amounts: ${firstTotal} + ${extraTotal} = ${answer} ${story.unit}.`,
+    ];
+    hint = `Find the number of ${story.unit} in the first delivery. Then count the extra stacks and add.`;
+    workedExample = `${groups} × ${tens} × 10 = ${firstTotal}; ${extraTens} × 10 = ${extraTotal}; ${firstTotal} + ${extraTotal} = ${answer} ${story.unit}.`;
+  } else if (difficulty === "hard") {
+    const secondGroups = randomInt(random, 2, 3);
+    const secondTens = randomInt(random, 2, 3);
+    const secondTotal = secondGroups * secondTens * 10;
+    answer = firstTotal + secondTotal;
+    storyText = `${storyText} A second delivery includes ${secondGroups} loads of ${secondTens} stacks of 10 ${story.unit} each.`;
+    question = `How many ${story.unit} arrived in both deliveries altogether?`;
+    explanationFrames = [
+      `The first delivery has ${groups} × ${tens} × 10 = ${firstTotal} ${story.unit}.`,
+      `The second delivery has ${secondGroups} × ${secondTens} × 10 = ${secondTotal} ${story.unit}.`,
+      `I combine both deliveries: ${firstTotal} + ${secondTotal} = ${answer} ${story.unit}.`,
+    ];
+    hint = `Work out the number of ${story.unit} in each delivery separately. Then add the totals.`;
+    workedExample = `${groups} × ${tens} × 10 = ${firstTotal}; ${secondGroups} × ${secondTens} × 10 = ${secondTotal}; ${firstTotal} + ${secondTotal} = ${answer} ${story.unit}.`;
+  }
+
   return {
     id: challengeId(mission, difficulty, index),
     missionId: mission.id,
+    difficulty,
     skill: "tens",
     standard: "3.ANR.3",
-    story: story.setup(groups, tens),
-    question: story.question,
-    answer: total,
+    story: storyText,
+    question,
+    answer,
     visual: { type: "tens", groups, tensPerGroup: tens, unit: story.unit },
     strategies: ["place-value", "skip-count", "repeated-addition"],
-    explanationFrames: [
-      `${groups} × ${tens} tens = ${groups * tens} tens = ${total}.`,
-      `I skip-counted ${groups} times by ${tens * 10} and reached ${total}.`,
-      `I used repeated addition: ${additionSentence(groups, tens * 10)} = ${total}.`,
-    ],
-    hint: `Think of ${tens * 10} as ${tens} tens. Multiply ${groups} × ${tens} = ${groups * tens}, then add the zero.`,
-    workedExample: `${groups} × ${tens * 10} = ${groups} × ${tens} tens = ${groups * tens} tens = ${total}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -561,15 +712,59 @@ function fairShareChallenge(
   const story = pick(FAIR_SHARE_STORIES, random);
   const groups = randomInt(random, 2, settings.groupsMax);
   const groupSize = randomInt(random, 2, settings.factorMax);
-  const total = groups * groupSize;
+  const firstTotal = groups * groupSize;
+  let storyText = story.setup(groups, groupSize);
+  let question = story.question;
+  let answer = groupSize;
+  let total = firstTotal;
+  let explanationFrames = [
+    `I shared ${firstTotal} into ${groups} equal groups. Each group got ${groupSize}.`,
+    `I thought: ${groups} × ? = ${firstTotal}. ${groups} × ${groupSize} = ${firstTotal}, so each group gets ${groupSize}.`,
+    `I skip-counted ${groups} times by ${groupSize} to reach ${firstTotal}, so each group gets ${groupSize}.`,
+  ];
+  let hint = `Deal the ${firstTotal} items one at a time into ${groups} equal groups. How many does each group get?`;
+  let workedExample = `${firstTotal} ÷ ${groups} = ${groupSize}. Each group gets ${groupSize}.`;
+
+  if (difficulty === "medium") {
+    const extraPerTeam = randomInt(random, 2, 3);
+    const extraTotal = groups * extraPerTeam;
+    total = firstTotal + extraTotal;
+    answer = groupSize + extraPerTeam;
+    storyText = `${story.setup(groups, groupSize)} A second delivery brings ${extraTotal} more ${story.unit}, shared equally into the same ${groups} groups.`;
+    question = `How many ${story.unit} does each group get from both deliveries?`;
+    explanationFrames = [
+      `The first delivery gives each group ${firstTotal} ÷ ${groups} = ${groupSize} ${story.unit}.`,
+      `The second delivery gives each group ${extraTotal} ÷ ${groups} = ${extraPerTeam} more ${story.unit}.`,
+      `Each group gets ${groupSize} + ${extraPerTeam} = ${answer} ${story.unit} altogether.`,
+    ];
+    hint = `Find each group's share from each delivery. Then combine the two shares.`;
+    workedExample = `${firstTotal} ÷ ${groups} = ${groupSize}; ${extraTotal} ÷ ${groups} = ${extraPerTeam}; ${groupSize} + ${extraPerTeam} = ${answer}.`;
+  } else if (difficulty === "hard") {
+    const extraPerTeam = randomInt(random, 2, 3);
+    const usedPerTeam = 1;
+    const extraTotal = groups * extraPerTeam;
+    total = firstTotal + extraTotal;
+    answer = groupSize + extraPerTeam - usedPerTeam;
+    storyText = `${story.setup(groups, groupSize)} A second delivery brings ${extraTotal} more ${story.unit}, shared equally into the same ${groups} groups. Each group uses ${usedPerTeam} item.`;
+    question = `How many ${story.unit} does each group have left?`;
+    explanationFrames = [
+      `The first delivery gives each group ${firstTotal} ÷ ${groups} = ${groupSize} ${story.unit}.`,
+      `The second delivery gives each group ${extraTotal} ÷ ${groups} = ${extraPerTeam} more ${story.unit}.`,
+      `After using ${usedPerTeam}, each group has ${groupSize} + ${extraPerTeam} − ${usedPerTeam} = ${answer} ${story.unit}.`,
+    ];
+    hint = `Find and combine each group's two shares. Then subtract the items each group used.`;
+    workedExample = `${firstTotal} ÷ ${groups} = ${groupSize}; ${extraTotal} ÷ ${groups} = ${extraPerTeam}; ${groupSize} + ${extraPerTeam} − ${usedPerTeam} = ${answer}.`;
+  }
+
   return {
     id: challengeId(mission, difficulty, index),
     missionId: mission.id,
+    difficulty,
     skill: "fair-share",
     standard: "3.ANR.4",
-    story: story.setup(groups, groupSize),
-    question: story.question,
-    answer: groupSize,
+    story: storyText,
+    question,
+    answer,
     visual: {
       type: "share",
       groups,
@@ -578,13 +773,9 @@ function fairShareChallenge(
       groupLabel: story.groupLabel,
     },
     strategies: ["fair-share", "inverse", "skip-count"],
-    explanationFrames: [
-      `I shared ${total} into ${groups} equal groups. Each group got ${groupSize}.`,
-      `I thought: ${groups} × ? = ${total}. ${groups} × ${groupSize} = ${total}, so each group gets ${groupSize}.`,
-      `I skip-counted ${groups} times by ${groupSize} to reach ${total}, so each group gets ${groupSize}.`,
-    ],
-    hint: `Deal the ${total} items one at a time into ${groups} equal groups. How many does each group get?`,
-    workedExample: `${total} ÷ ${groups} = ${groupSize}. Each group gets ${groupSize}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -598,15 +789,58 @@ function groupingChallenge(
   const story = pick(GROUPING_STORIES, random);
   const groups = randomInt(random, 2, settings.groupsMax);
   const groupSize = randomInt(random, 2, settings.factorMax);
-  const total = groups * groupSize;
+  const firstTotal = groups * groupSize;
+  const groupPlural = pluralGroupLabel(story.groupLabel);
+  let storyText = story.setup(groups, groupSize);
+  let question = story.question;
+  let total = firstTotal;
+  let answer = groups;
+  let explanationFrames = [
+    `I made groups of ${groupSize} from ${firstTotal}. ${firstTotal} ÷ ${groupSize} = ${groups}.`,
+    `I used repeated subtraction: ${subtractionChain(firstTotal, groupSize)}.`,
+    `I thought: ? × ${groupSize} = ${firstTotal}. ${groups} × ${groupSize} = ${firstTotal}.`,
+  ];
+  let hint = `Start at ${firstTotal} and subtract ${groupSize} until you reach 0. Count the groups.`;
+  let workedExample = `${firstTotal} ÷ ${groupSize} = ${groups}. You can fill ${groups} groups.`;
+
+  if (difficulty === "medium") {
+    total = firstTotal + groupSize;
+    answer = groups + 1;
+    storyText = `${story.setup(groups, groupSize)} One more full ${story.groupLabel.toLowerCase()} arrives with ${groupSize} ${story.unit}.`;
+    question = `How many ${groupPlural} can be filled now?`;
+    explanationFrames = [
+      `The first load fills ${firstTotal} ÷ ${groupSize} = ${groups} ${groupPlural}.`,
+      `The extra ${groupSize} ${story.unit} fill one more ${story.groupLabel.toLowerCase()}.`,
+      `There are ${groups} + 1 = ${answer} ${groupPlural} altogether.`,
+    ];
+    hint = `Find how many full groups the first load makes. Then count the extra full group.`;
+    workedExample = `${firstTotal} ÷ ${groupSize} = ${groups}; ${groups} + 1 = ${answer} groups.`;
+  } else if (difficulty === "hard") {
+    const secondGroups = randomInt(random, 2, 3);
+    const secondGroupSize = randomInt(random, 2, 4);
+    const secondTotal = secondGroups * secondGroupSize;
+    total = firstTotal + secondTotal;
+    answer = groups + secondGroups;
+    storyText = `${story.setup(groups, groupSize)} A second delivery has ${secondTotal} ${story.unit}, packed into ${groupPlural} of ${secondGroupSize}.`;
+    question = `How many ${groupPlural} are needed for both deliveries?`;
+    explanationFrames = [
+      `The first delivery fills ${firstTotal} ÷ ${groupSize} = ${groups} ${groupPlural}.`,
+      `The second delivery fills ${secondTotal} ÷ ${secondGroupSize} = ${secondGroups} ${groupPlural}.`,
+      `I combine the groups: ${groups} + ${secondGroups} = ${answer} ${groupPlural}.`,
+    ];
+    hint = `Group each delivery using its own group size. Then add the number of groups.`;
+    workedExample = `${firstTotal} ÷ ${groupSize} = ${groups}; ${secondTotal} ÷ ${secondGroupSize} = ${secondGroups}; ${groups} + ${secondGroups} = ${answer}.`;
+  }
+
   return {
     id: challengeId(mission, difficulty, index),
     missionId: mission.id,
+    difficulty,
     skill: "grouping",
     standard: "3.ANR.4",
-    story: story.setup(groups, groupSize),
-    question: story.question,
-    answer: groups,
+    story: storyText,
+    question,
+    answer,
     visual: {
       type: "grouping",
       total,
@@ -615,13 +849,9 @@ function groupingChallenge(
       groupLabel: story.groupLabel,
     },
     strategies: ["repeated-subtraction", "skip-count", "inverse"],
-    explanationFrames: [
-      `I made groups of ${groupSize} from ${total}. ${total} ÷ ${groupSize} = ${groups}.`,
-      `I used repeated subtraction: ${subtractionChain(total, groupSize)}.`,
-      `I thought: ? × ${groupSize} = ${total}. ${groups} × ${groupSize} = ${total}.`,
-    ],
-    hint: `Start at ${total} and subtract ${groupSize} until you reach 0. Count the groups.`,
-    workedExample: `${total} ÷ ${groupSize} = ${groups}. You can fill ${groups} groups.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -657,24 +887,60 @@ function inverseChallenge(
     question = `${product} ÷ ${a} = ?`;
     answer = b;
   }
-  const countBy = answer === a ? b : a;
+  let storyText = story.setup(a, b, product);
+  let questionText = question;
+  let finalAnswer = answer;
+  let explanationFrames = [
+    `I used the fact family: ${a} × ${b} = ${product}, so the missing number is ${answer}.`,
+    `I used the inverse fact: ${product} ÷ ${a} = ${b} and ${product} ÷ ${b} = ${a}.`,
+    `I counted by ${answer === a ? b : a} ${answer} times to reach ${product}.`,
+  ];
+  let hint = `Use the fact family: ${a} × ${b} = ${product}.`;
+  let workedExample = `${a} × ${b} = ${product}, so ${product} ÷ ${b} = ${a} and ${product} ÷ ${a} = ${b}.`;
+
+  if (difficulty === "medium") {
+    hidden = "b";
+    const carts = 2;
+    finalAnswer = b * carts;
+    storyText = `${story.setup(a, b, product)} Use the hidden factor as the number of cartridges on each of ${carts} rescue carts.`;
+    questionText = `How many cartridges are on the ${carts} carts altogether?`;
+    explanationFrames = [
+      `I found the hidden factor: ${product} ÷ ${a} = ${b}.`,
+      `Each cart holds ${b} cartridges, so ${carts} carts hold ${carts} × ${b} = ${finalAnswer}.`,
+      `I used the fact family first, then multiplied the missing factor by the number of carts.`,
+    ];
+    hint = `Solve the missing factor first. Then use that amount for each of the ${carts} carts.`;
+    workedExample = `${a} × ? = ${product}; ? = ${b}; ${carts} × ${b} = ${finalAnswer}.`;
+  } else if (difficulty === "hard") {
+    hidden = "b";
+    const carts = randomInt(random, 2, 3);
+    const extraCartridges = randomInt(random, 2, 4);
+    finalAnswer = b * carts + extraCartridges;
+    storyText = `${story.setup(a, b, product)} Use the hidden factor as the number of cartridges on each of ${carts} rescue carts, then add ${extraCartridges} loose cartridges.`;
+    questionText = "How many cartridges are there altogether?";
+    explanationFrames = [
+      `I found the hidden factor: ${product} ÷ ${a} = ${b}.`,
+      `${carts} carts hold ${carts} × ${b} = ${carts * b} cartridges.`,
+      `I add the loose cartridges: ${carts * b} + ${extraCartridges} = ${finalAnswer}.`,
+    ];
+    hint = `Find the hidden factor. Multiply it by the number of carts, then add the loose cartridges.`;
+    workedExample = `${a} × ? = ${product}; ? = ${b}; ${carts} × ${b} + ${extraCartridges} = ${finalAnswer}.`;
+  }
+
   return {
     id: challengeId(mission, difficulty, index),
     missionId: mission.id,
+    difficulty,
     skill: "inverse",
     standard: "3.ANR.5",
-    story: story.setup(a, b, product),
-    question,
-    answer,
+    story: storyText,
+    question: questionText,
+    answer: finalAnswer,
     visual: { type: "fact-family", a, b, product, hidden },
     strategies: ["fact-family", "inverse", "skip-count"],
-    explanationFrames: [
-      `I used the fact family: ${a} × ${b} = ${product}, so the missing number is ${answer}.`,
-      `I used the inverse fact: ${product} ÷ ${a} = ${b} and ${product} ÷ ${b} = ${a}.`,
-      `I counted by ${countBy} ${answer} times to reach ${product}.`,
-    ],
-    hint: `Use the fact family: ${a} × ${b} = ${product}.`,
-    workedExample: `${a} × ${b} = ${product}, so ${product} ÷ ${b} = ${a} and ${product} ÷ ${a} = ${b}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -692,7 +958,45 @@ function fluencyChallenge(
     settings.fluencyMultiplierMin,
     settings.fluencyMultiplierMax,
   );
-  const total = a * b;
+  const firstTotal = a * b;
+  let storyText = story.setup(a, b);
+  let question = story.question;
+  let answer = firstTotal;
+  let explanationFrames = [
+    `I know ${a} × ${b} = ${firstTotal} by heart.`,
+    `I counted by ${b} ${a} times to reach ${firstTotal}.`,
+    `I used a fact I know to get ${firstTotal}.`,
+  ];
+  let hint = `This is a fact to know by heart: ${a} × ${b}.`;
+  let workedExample = `${a} × ${b} = ${firstTotal}.`;
+
+  if (difficulty === "medium") {
+    answer = firstTotal - b;
+    storyText = `${story.setup(a, b)} One group uses all ${b} of its ${story.unit}.`;
+    question = `How many ${story.unit} are left?`;
+    explanationFrames = [
+      `First I found the starting amount: ${a} × ${b} = ${firstTotal}.`,
+      `One group uses ${b}, so I subtract: ${firstTotal} − ${b} = ${answer}.`,
+      `That is the same as finding one fewer group: ${a - 1} × ${b} = ${answer}.`,
+    ];
+    hint = `Find the starting total. Then take away one full group of ${b}.`;
+    workedExample = `${a} × ${b} = ${firstTotal}; ${firstTotal} − ${b} = ${answer}.`;
+  } else if (difficulty === "hard") {
+    const secondGroups = randomInt(random, 2, 3);
+    const secondSize = randomInt(random, 2, 5);
+    const secondTotal = secondGroups * secondSize;
+    answer = firstTotal + secondTotal;
+    storyText = `${story.setup(a, b)} A second crew prepares ${secondGroups} groups with ${secondSize} ${story.unit} in each group.`;
+    question = `How many ${story.unit} are there altogether?`;
+    explanationFrames = [
+      `The first set has ${a} × ${b} = ${firstTotal} ${story.unit}.`,
+      `The second crew has ${secondGroups} × ${secondSize} = ${secondTotal} ${story.unit}.`,
+      `I add both products: ${firstTotal} + ${secondTotal} = ${answer}.`,
+    ];
+    hint = `Find the total in each set separately. Then add the two products.`;
+    workedExample = `${a} × ${b} = ${firstTotal}; ${secondGroups} × ${secondSize} = ${secondTotal}; ${firstTotal} + ${secondTotal} = ${answer}.`;
+  }
+
   let strategies: StrategyId[];
   if (a === 2) {
     strategies = ["doubling", "skip-count", "recall"];
@@ -706,27 +1010,24 @@ function fluencyChallenge(
   return {
     id: challengeId(mission, difficulty, index),
     missionId: mission.id,
+    difficulty,
     skill: "fluency",
     standard: "3.ANR.5",
-    story: story.setup(a, b),
-    question: story.question,
-    answer: total,
+    story: storyText,
+    question,
+    answer,
     visual: {
       type: "groups",
       groups: a,
       groupSize: b,
-      total,
+      total: firstTotal,
       unit: story.unit,
       groupLabel: story.groupLabel,
     },
     strategies,
-    explanationFrames: [
-      `I know ${a} × ${b} = ${total} by heart.`,
-      `I counted by ${b} ${a} times to reach ${total}.`,
-      `I used a fact I know to get ${total}.`,
-    ],
-    hint: `This is a fact to know by heart: ${a} × ${b}.`,
-    workedExample: `${a} × ${b} = ${total}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -798,11 +1099,11 @@ function factParts(challenge: Challenge): { a: number; b: number; product: numbe
   }
 }
 
-/**
- * A short, strategy-specific nudge. It guides the next step without replacing
- * the visual model or the child's own thinking.
- */
+/** A short nudge that guides thinking without giving away the final answer. */
 export function getStrategyHint(strategy: StrategyId, challenge: Challenge): string {
+  if (challenge.difficulty !== "easy") {
+    return challenge.hint;
+  }
   const { a, b, product } = factParts(challenge);
 
   switch (strategy) {

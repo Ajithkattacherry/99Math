@@ -143,9 +143,9 @@ export const MISSIONS: Mission[] = [
     title: "Web Fluency",
     subtitle: "Facts to know by heart",
     standards: ["3.ANR.5"],
-    objective: "Build automatic recall for 0s, 1s, 2s, 5s, and 10s.",
+    objective: "Build quick recall for multiplication facts through 10.",
     intro:
-      "No timer, no race. Practice the facts that make every other mission easier.",
+      "No timer, no race. Start with familiar facts, then connect them to trickier facts and problem-solving.",
     skill: "fluency",
     challengeCount: 6,
     status: "built",

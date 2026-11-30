@@ -86,7 +86,7 @@ export default function WebWarehouseActivity({
 
   const missionProgress = getMissionProgress(progress, mission.id);
   const selectedTierProgress = missionProgress.completedChallenges.filter((id) =>
-    id.startsWith(`${mission.id}-${difficulty}-`),
+    id.startsWith(`${mission.id}-reasoning2-${difficulty}-`),
   ).length;
   const generatedChallenge = challenges[Math.min(index, challenges.length - 1)];
   const learnerName = progress.profile.nickname;
@@ -254,11 +254,15 @@ export default function WebWarehouseActivity({
           <p className="story">{mission.intro}</p>
           <fieldset className="difficulty-picker">
             <legend className="section-title">Choose your level</legend>
+            <p className="muted small difficulty-note">
+              Every level has the same number of challenges. The questions take more
+              thinking as you move up.
+            </p>
             <div className="difficulty-options">
               {DIFFICULTY_OPTIONS.map((option) => {
                 const challengeCount = challengeCountForDifficulty(mission, option.id);
                 const solved = missionProgress.completedChallenges.filter((id) =>
-                  id.startsWith(`${mission.id}-${option.id}-`),
+                  id.startsWith(`${mission.id}-reasoning2-${option.id}-`),
                 ).length;
                 return (
                   <button
@@ -295,8 +299,8 @@ export default function WebWarehouseActivity({
           </ul>
           {missionProgress.status === "completed" && selectedTierProgress === 0 ? (
             <p className="muted small">
-              You completed this mission before difficulty levels were added. Choose a
-              level to start tracking it separately.
+              You completed an earlier version of this mission. These reasoning
+              challenges are tracked separately.
             </p>
           ) : null}
           <button type="button" className="button" onClick={startMission}>
