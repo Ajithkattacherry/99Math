@@ -95,14 +95,16 @@ subject to change. Registering a domain, if you need one, is a separate cost.
 
 ## 5. Copy the browser-safe project settings
 
-In the Supabase project's **Connect** dialog, copy:
+The **Connect** dialog may show both values. If it doesn't:
 
-- **Project URL**
-- **Publishable key** (starts with `sb_publishable_`)
+1. Open **Project Settings → API Keys** and copy the **Publishable key** (starts
+   with `sb_publishable_`). If none exists yet, create a publishable key there.
+2. Find **Project URL** under **Project Settings → API Settings** (sometimes
+   labeled **Data API**). It looks like `https://<project-ref>.supabase.co`.
 
-The browser app needs only these values. Never use a secret key (`sb_secret_...`)
-or legacy service-role key in the app or a `VITE_` setting. Supabase explains the
-[key types here](https://supabase.com/docs/guides/getting-started/api-keys).
+The browser app needs only these two values. Never use a secret key
+(`sb_secret_...`) or legacy service-role key in the app or a `VITE_` setting.
+Supabase explains the [key types and dashboard locations here](https://supabase.com/docs/guides/getting-started/api-keys).
 
 ## 6. Add the settings to GitHub Pages and deploy
 
