@@ -73,7 +73,7 @@ export const DISTRICTS: District[] = [
     mission: "Tile rooftops and fence safe zones with a set amount of web-line.",
     description:
       "Builder's Block is under construction. Eythen tiles rectangles, splits them into smaller rectangles, and finds missing sides from a perimeter.",
-    status: "coming-soon",
+    status: "built",
     phase: 3,
   },
   {
