@@ -64,6 +64,7 @@ requires a verified domain. Keep its API key in Supabase only.
 
 ## Verification and handoff
 
+- Feature update `9b0c8c6` is pushed to `main`; the [GitHub Pages deployment run](https://github.com/Ajithkattacherry/99Math/actions/runs/46484604561) completed successfully, and the public site returned HTTP 200.
 - `npm run build`, `npm run lint`, and `git diff --check` passed after the current hero-name, fraction-tier, and lazy-loading changes.
 - Production build output: `index` JavaScript 488.39 KB (138.99 KB gzip); `ActivityScreen` JavaScript 81.92 KB (20.97 KB gzip). The initial bundle is below Vite's 500 KB warning threshold.
 - Local verification on `http://localhost:5173`: all 16 Phase 1 and Phase 2
