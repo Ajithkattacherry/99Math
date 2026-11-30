@@ -11,7 +11,8 @@ import type { StrategyId } from "./strategies";
 import type { SuitId } from "./rewards";
 import { WEB_POINTS } from "./rewards";
 import { LEGACY_DEFAULT_LEARNER_NICKNAME } from "./learnerText";
-import { MISSIONS } from "../data/missions";
+import { MISSIONS, type Mission } from "../data/missions";
+import { DIFFICULTY_OPTIONS, challengeIdPrefixForDifficulty } from "../lib/difficulty";
 
 export type MissionStatus = "not-started" | "in-progress" | "completed";
 
@@ -338,15 +339,68 @@ export function createEmptyProgress(): ProgressState {
   };
 }
 
+function hasAllTiersComplete(missionProgress: MissionProgress, mission: Mission): boolean {
+  // Check if all three difficulty tiers (easy, medium, hard) have 6/6 challenges solved
+  const challengeCount = mission.challengeCount; // should be 6
+  let allComplete = true;
+
+  for (const difficulty of DIFFICULTY_OPTIONS.map((d) => d.id)) {
+    const prefix = challengeIdPrefixForDifficulty({ id: mission.id, skill: mission.skill }, difficulty);
+    const solved = missionProgress.completedChallenges.filter((id) =>
+      id.startsWith(prefix),
+    ).length;
+    if (solved < challengeCount) {
+      allComplete = false;
+      break;
+    }
+  }
+  return allComplete;
+}
+
+function migrateProgressState(state: ProgressState): ProgressState {
+  // Migration: Ensure mission completion gating matches new all-tier rules.
+  // Previously, completing any single tier (6/6) marked the mission as completed.
+  // Now, all three tiers (Easy/Medium/Hard, 6/6 each = 18 total) must be complete.
+  const migrated: ProgressState = { ...state };
+  const missionIds = Object.keys(state.missions);
+
+  for (const missionId of missionIds) {
+    const mission = MISSIONS.find((m) => m.id === missionId);
+    if (!mission) continue;
+
+    const missionProgress = state.missions[missionId];
+
+    // If mission was previously marked "completed", verify all tiers are truly complete
+    if (missionProgress.status === "completed") {
+      if (!hasAllTiersComplete(missionProgress, mission)) {
+        // Under new rules, mission is not truly complete until all tiers are 6/6
+        // Change status to "in-progress" but keep existing progress data
+        migrated.missions[missionId] = {
+          ...missionProgress,
+          status: "in-progress",
+        };
+      }
+    }
+  }
+
+  return migrated;
+}
+
 export function loadProgress(): ProgressState {
   try {
     const currentRaw = window.localStorage.getItem(STORAGE_KEY);
     if (currentRaw) {
-      return normalizeProgressState(JSON.parse(currentRaw));
+      const rawState = JSON.parse(currentRaw);
+      // Run migration before normalizing
+      const migratedState = migrateProgressState(rawState);
+      return normalizeProgressState(migratedState);
     }
     const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (legacyRaw) {
-      return normalizeProgressState(JSON.parse(legacyRaw));
+      const rawState = JSON.parse(legacyRaw);
+      // Run migration before normalizing
+      const migratedState = migrateProgressState(rawState);
+      return normalizeProgressState(migratedState);
     }
     return createEmptyProgress();
   } catch {
