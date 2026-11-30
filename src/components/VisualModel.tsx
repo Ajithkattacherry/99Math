@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Challenge } from "../lib/webWarehouse";
 import type { StrategyId } from "../lib/strategies";
 
@@ -41,6 +42,109 @@ function SkipStrip({ step, count }: { step: number; count: number }) {
     </div>
   );
 }
+
+function FractionBar({
+  parts,
+  shaded,
+  unit,
+  label,
+}: {
+  parts: number;
+  shaded: number;
+  unit: string;
+  label?: string;
+}) {
+  return (
+    <div className="fraction-bar-wrap">
+      <div
+        className="fraction-bar"
+        role="img"
+        aria-label={`${shaded} of ${parts} equal parts of a ${unit} shaded`}
+      >
+        {Array.from({ length: parts }, (_, index) => (
+          <span
+            key={index}
+            className={`fraction-part ${index < shaded ? "shaded" : ""}`}
+          />
+        ))}
+      </div>
+      {label ? <span className="fraction-caption">{label}</span> : null}
+    </div>
+  );
+}
+
+function FractionCircle({
+  parts,
+  shaded,
+  unit,
+}: {
+  parts: number;
+  shaded: number;
+  unit: string;
+}) {
+  const segment = 360 / parts;
+  return (
+    <div className="fraction-circle-wrap">
+      <div
+        className="fraction-circle"
+        role="img"
+        aria-label={`${shaded} of ${parts} equal parts of a ${unit} shaded`}
+        style={
+          {
+            "--shade-angle": `${shaded * segment}deg`,
+          } as CSSProperties
+        }
+      >
+        {Array.from({ length: parts }, (_, index) => (
+          <span
+            key={index}
+            className="fraction-spoke"
+            style={{ transform: `rotate(${index * segment}deg)` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FractionNumberLine({
+  denominator,
+  mark,
+}: {
+  denominator: number;
+  mark: number;
+}) {
+  return (
+    <div
+      className="number-line-wrap"
+      role="img"
+      aria-label={`Number line from 0 to 1 split into ${denominator} equal spaces, with a star at ${mark}/${denominator}`}
+    >
+      <div className="number-line">
+        <span
+          className="number-line-star"
+          style={{ left: `${(mark / denominator) * 100}%` }}
+        >
+          ⭐
+        </span>
+        {Array.from({ length: denominator + 1 }, (_, index) => (
+          <span
+            key={index}
+            className="number-line-tick"
+            style={{ left: `${(index / denominator) * 100}%` }}
+          >
+            {index === 0 || index === denominator ? (
+              <small className="number-line-edge">
+                {index === 0 ? 0 : 1}
+              </small>
+            ) : null}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 
 export default function VisualModel({ challenge, strategy }: VisualModelProps) {
   const visual = challenge.visual;
@@ -230,6 +334,137 @@ export default function VisualModel({ challenge, strategy }: VisualModelProps) {
         {strategy === "skip-count" ? (
           <p className="model-note">
             Count by {visual.groupSize} until you reach {visual.total}.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "fraction-bar") {
+    return (
+      <div className="model model-fraction">
+        <FractionBar
+          parts={visual.parts}
+          shaded={visual.shaded}
+          unit={visual.unit}
+        />
+        {strategy === "fraction-parts" ? (
+          <p className="model-note">
+            {visual.shaded} shaded parts out of {visual.parts} equal parts.
+          </p>
+        ) : null}
+        {strategy === "unit-fractions" ? (
+          <p className="model-note">
+            Each part is 1/{visual.parts}. Count the shaded parts.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "fraction-circle") {
+    return (
+      <div className="model model-fraction">
+        <FractionCircle
+          parts={visual.parts}
+          shaded={visual.shaded}
+          unit={visual.unit}
+        />
+        {strategy === "fraction-parts" ? (
+          <p className="model-note">
+            The whole is cut into {visual.parts} equal parts.
+          </p>
+        ) : null}
+        {strategy === "unit-fractions" ? (
+          <p className="model-note">
+            Each slice is 1/{visual.parts} of the whole.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "fraction-number-line") {
+    return (
+      <div className="model model-fraction">
+        <FractionNumberLine
+          denominator={visual.denominator}
+          mark={visual.mark}
+        />
+        {strategy === "number-line" ? (
+          <p className="model-note">
+            Count the equal spaces from 0 to 1. The star is {visual.mark} spaces
+            from 0.
+          </p>
+        ) : null}
+        {strategy === "fraction-parts" ? (
+          <p className="model-note">
+            There are {visual.denominator} equal spaces in the whole.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "fraction-pair") {
+    return (
+      <div className="model model-fraction">
+        <div className="fraction-pair">
+          <div className="fraction-pair-item">
+            <span className="fraction-side-label">Team A</span>
+            <FractionBar
+              parts={visual.left.denominator}
+              shaded={visual.left.numerator}
+              unit={visual.unit}
+              label={`${visual.left.numerator}/${visual.left.denominator}`}
+            />
+          </div>
+          <div className="fraction-pair-item">
+            <span className="fraction-side-label">Team B</span>
+            <FractionBar
+              parts={visual.right.denominator}
+              shaded={visual.right.numerator}
+              unit={visual.unit}
+              label={`${visual.right.numerator}/${visual.right.denominator}`}
+            />
+          </div>
+        </div>
+        {strategy === "compare-fractions" ? (
+          <p className="model-note">
+            Both bars are the same whole. Compare how much is shaded.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "fraction-equivalent") {
+    return (
+      <div className="model model-fraction">
+        <div className="fraction-pair">
+          <div className="fraction-pair-item">
+            <span className="fraction-side-label">Top pizza</span>
+            <FractionBar
+              parts={visual.from.denominator}
+              shaded={visual.from.numerator}
+              unit={visual.unit}
+              label={`${visual.from.numerator}/${visual.from.denominator}`}
+            />
+          </div>
+          <div className="fraction-pair-item">
+            <span className="fraction-side-label">Bottom pizza</span>
+            <FractionBar
+              parts={visual.toParts}
+              shaded={0}
+              unit={visual.unit}
+              label={`?/${visual.toParts}`}
+            />
+          </div>
+        </div>
+        {strategy === "equivalent-fractions" ? (
+          <p className="model-note">
+            Both pizzas are the same size. The bottom is cut into{" "}
+            {visual.toParts} equal slices.
           </p>
         ) : null}
       </div>

@@ -1,5 +1,5 @@
 /**
- * Challenge generation for the Web Warehouse district.
+ * Challenge generation for the city districts.
  *
  * Every challenge is written like a short Grade 3 word problem, carries its
  * 2026 NC standard, offers two or three strategies, and includes a visual
@@ -10,6 +10,11 @@
 import type { StandardCode } from "../data/standards";
 import type { Mission, SkillId } from "../data/missions";
 import type { StrategyId } from "./strategies";
+
+export interface Fraction {
+  numerator: number;
+  denominator: number;
+}
 
 export type VisualModel =
   | {
@@ -53,6 +58,36 @@ export type VisualModel =
       b: number;
       product: number;
       hidden: "a" | "b";
+    }
+  | {
+      type: "fraction-bar";
+      parts: number;
+      shaded: number;
+      unit: string;
+    }
+  | {
+      type: "fraction-circle";
+      parts: number;
+      shaded: number;
+      unit: string;
+    }
+  | {
+      type: "fraction-number-line";
+      denominator: number;
+      mark: number;
+      unit: string;
+    }
+  | {
+      type: "fraction-pair";
+      left: Fraction;
+      right: Fraction;
+      unit: string;
+    }
+  | {
+      type: "fraction-equivalent";
+      from: Fraction;
+      toParts: number;
+      unit: string;
     };
 
 export interface Challenge {
@@ -63,7 +98,7 @@ export interface Challenge {
   standard: StandardCode;
   story: string;
   question: string;
-  answer: number;
+  answer: number | Fraction;
   visual: VisualModel;
   strategies: StrategyId[];
   explanationFrames: string[];
@@ -140,6 +175,41 @@ const DIFFICULTY_SETTINGS: Record<ChallengeDifficulty, DifficultySettings> = {
     fluencyFactors: [3, 4, 6, 7, 8, 9],
     fluencyMultiplierMin: 2,
     fluencyMultiplierMax: 8,
+  },
+};
+
+interface FractionDifficultySettings {
+  /** Largest number of equal parts a whole is cut into. */
+  slicePartsMax: number;
+  /** Denominators used for number-line and comparison challenges. */
+  denominators: number[];
+  /** Denominators for the smaller pizza in an equivalent-fraction pair. */
+  equivalentBases: number[];
+  /** How many times more parts the equivalent whole has. */
+  equivalentMultipliers: number[];
+}
+
+const FRACTION_DIFFICULTY_SETTINGS: Record<
+  ChallengeDifficulty,
+  FractionDifficultySettings
+> = {
+  easy: {
+    slicePartsMax: 6,
+    denominators: [2, 3, 4, 5, 6],
+    equivalentBases: [2, 3, 4, 5],
+    equivalentMultipliers: [2],
+  },
+  medium: {
+    slicePartsMax: 8,
+    denominators: [4, 5, 6, 8],
+    equivalentBases: [2, 3, 4],
+    equivalentMultipliers: [2, 3],
+  },
+  hard: {
+    slicePartsMax: 10,
+    denominators: [6, 7, 8, 10],
+    equivalentBases: [2, 3],
+    equivalentMultipliers: [2, 3, 4],
   },
 };
 
@@ -1031,6 +1101,291 @@ function fluencyChallenge(
   };
 }
 
+function fractionText(fraction: Fraction): string {
+  return `${fraction.numerator}/${fraction.denominator}`;
+}
+
+function compareFractionValues(left: Fraction, right: Fraction): number {
+  return left.numerator * right.denominator - right.numerator * left.denominator;
+}
+
+const SLICE_STORIES: {
+  unit: string;
+  topping: string;
+  setup: (parts: number, shaded: number) => string;
+}[] = [
+  {
+    unit: "pizza",
+    topping: "cheese",
+    setup: (parts, shaded) =>
+      `Eythen cuts a rescue pizza into ${parts} equal slices and adds cheese to ${shaded} of them.`,
+  },
+  {
+    unit: "pizza",
+    topping: "mushrooms",
+    setup: (parts, shaded) =>
+      `A rescue pizza is cut into ${parts} equal slices. ${shaded} ${
+        shaded === 1 ? "slice has" : "slices have"
+      } mushrooms.`,
+  },
+  {
+    unit: "cookie",
+    topping: "sprinkles",
+    setup: (parts, shaded) =>
+      `Eythen bakes a giant cookie and cuts it into ${parts} equal pieces. ${shaded} ${
+        shaded === 1 ? "piece has" : "pieces have"
+      } sprinkles.`,
+  },
+];
+
+function unitFractionsChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = FRACTION_DIFFICULTY_SETTINGS[difficulty];
+  const parts = randomInt(random, 2, settings.slicePartsMax);
+  const shaded = randomInt(random, 1, parts - 1);
+  const story = pick(SLICE_STORIES, random);
+  const askingRemaining = difficulty === "hard" && index % 2 === 1;
+  const answer = askingRemaining
+    ? { numerator: parts - shaded, denominator: parts }
+    : { numerator: shaded, denominator: parts };
+  const visual =
+    index % 2 === 0
+      ? { type: "fraction-circle" as const, parts, shaded, unit: story.unit }
+      : { type: "fraction-bar" as const, parts, shaded, unit: story.unit };
+  const question = askingRemaining
+    ? `What fraction of the ${story.unit} has no ${story.topping}?`
+    : `What fraction of the ${story.unit} has ${story.topping}?`;
+  const explanationFrames = askingRemaining
+    ? [
+        `The whole ${story.unit} is cut into ${parts} equal parts, so the denominator is ${parts}.`,
+        `${shaded} ${shaded === 1 ? "part has" : "parts have"} ${story.topping}, so ${parts} − ${shaded} = ${parts - shaded}.`,
+        `The fraction with no ${story.topping} is ${parts - shaded}/${parts}.`,
+      ]
+    : [
+        `The whole ${story.unit} is cut into ${parts} equal parts, so the denominator is ${parts}.`,
+        `${shaded} ${shaded === 1 ? "part has" : "parts have"} ${story.topping}, so the numerator is ${shaded}.`,
+        `The fraction is ${shaded}/${parts}.`,
+      ];
+  const hint = askingRemaining
+    ? `The whole has ${parts} equal parts. ${shaded} ${
+        shaded === 1 ? "part has" : "parts have"
+      } ${story.topping}, so ${parts - shaded} ${
+        parts - shaded === 1 ? "part does" : "parts do"
+      } not.`
+    : `Count every equal part for the denominator. Count the ${
+        shaded === 1 ? "part" : "parts"
+      } with ${story.topping} for the numerator.`;
+  const workedExample = askingRemaining
+    ? `${parts} − ${shaded} = ${parts - shaded}; ${parts - shaded} out of ${parts} equal parts is ${parts - shaded}/${parts}.`
+    : `${shaded} out of ${parts} equal parts is ${shaded}/${parts}.`;
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "unit-fractions",
+    standard: "3.ANR.7",
+    story: story.setup(parts, shaded),
+    question,
+    answer,
+    visual,
+    strategies: ["fraction-parts", "unit-fractions", "number-line"],
+    explanationFrames,
+    hint,
+    workedExample,
+  };
+}
+
+const STREET_STORIES = [
+  (spaces: number) =>
+    `A new street runs from 0 to 1. It is split into ${spaces} equal spaces. A star marks the web signal.`,
+  (spaces: number) =>
+    `A rescue drone flies one whole block from 0 to 1. The block has ${spaces} equal spaces. A star shows where the drone stopped.`,
+  (spaces: number) =>
+    `Eythen maps a web line from 0 to 1 on the city grid. The line has ${spaces} equal spaces. The star marks the signal.`,
+];
+
+function fractionNumberLineChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = FRACTION_DIFFICULTY_SETTINGS[difficulty];
+  const denominator = pick(settings.denominators, random);
+  const mark = randomInt(random, 1, denominator - 1);
+  const story = pick(STREET_STORIES, random);
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "fraction-number-line",
+    standard: "3.ANR.7",
+    story: story(denominator),
+    question: "What fraction is the star at?",
+    answer: { numerator: mark, denominator },
+    visual: {
+      type: "fraction-number-line",
+      denominator,
+      mark,
+      unit: "block",
+    },
+    strategies: ["number-line", "fraction-parts", "unit-fractions"],
+    explanationFrames: [
+      `The distance from 0 to 1 is one whole, split into ${denominator} equal spaces.`,
+      `Each space is 1/${denominator} of the whole.`,
+      `The star is ${mark} ${mark === 1 ? "space" : "spaces"} from 0, so it marks ${mark}/${denominator}.`,
+    ],
+    hint: `Count the spaces, not just the tick marks. There are ${denominator} equal spaces from 0 to 1.`,
+    workedExample: `The star is ${mark} out of ${denominator} equal spaces, so it marks ${mark}/${denominator}.`,
+  };
+}
+
+function equivalentFractionsChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = FRACTION_DIFFICULTY_SETTINGS[difficulty];
+  const base = pick(settings.equivalentBases, random);
+  const multiplier = pick(settings.equivalentMultipliers, random);
+  const numerator = randomInt(random, 1, base - 1);
+  const toParts = base * multiplier;
+  const from = { numerator, denominator: base };
+  const shaded = numerator * multiplier;
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "equivalent-fractions",
+    standard: "3.ANR.7",
+    story: `Two pizzas are the same size. The top pizza is cut into ${base} equal slices and ${numerator} ${
+      numerator === 1 ? "is" : "are"
+    } shaded. The bottom pizza is cut into ${toParts} equal slices.`,
+    question: `How many of the bottom pizza's ${toParts} equal slices should be shaded to show the same amount?`,
+    answer: { numerator: shaded, denominator: toParts },
+    visual: {
+      type: "fraction-equivalent",
+      from,
+      toParts,
+      unit: "pizza",
+    },
+    strategies: ["equivalent-fractions", "fraction-parts", "number-line"],
+    explanationFrames: [
+      `The top pizza shows ${numerator}/${base}.`,
+      `The bottom pizza has ${toParts} parts, which is ${multiplier} times as many as ${base}.`,
+      `Multiply the numerator by ${multiplier}: ${numerator} × ${multiplier} = ${shaded}, so ${shaded}/${toParts} is the same amount.`,
+    ],
+    hint: `The bottom pizza is cut into ${multiplier} times as many slices. Shade ${multiplier} times as many slices to keep the same amount.`,
+    workedExample: `${numerator}/${base} = (${numerator} × ${multiplier})/(${base} × ${multiplier}) = ${shaded}/${toParts}.`,
+  };
+}
+
+function compareFractionsChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = FRACTION_DIFFICULTY_SETTINGS[difficulty];
+  let left: Fraction;
+  let right: Fraction;
+  let reasoning: string;
+
+  if (difficulty === "easy") {
+    const denominator = pick(
+      settings.denominators.filter((value) => value >= 3),
+      random,
+    );
+    const first = randomInt(random, 1, denominator - 1);
+    let second = randomInt(random, 1, denominator - 1);
+    while (second === first) {
+      second = randomInt(random, 1, denominator - 1);
+    }
+    left = { numerator: first, denominator };
+    right = { numerator: second, denominator };
+    reasoning = `Both pizzas are cut into ${denominator} equal slices. The fraction with more shaded slices has the greater numerator.`;
+  } else if (difficulty === "medium") {
+    const numerator = randomInt(random, 1, 3);
+    let firstDenominator = pick(settings.denominators, random);
+    let secondDenominator = pick(settings.denominators, random);
+    while (
+      firstDenominator === secondDenominator ||
+      numerator >= firstDenominator ||
+      numerator >= secondDenominator
+    ) {
+      firstDenominator = pick(settings.denominators, random);
+      secondDenominator = pick(settings.denominators, random);
+    }
+    left = { numerator, denominator: firstDenominator };
+    right = { numerator, denominator: secondDenominator };
+    reasoning = `Both fractions count ${numerator} ${
+      numerator === 1 ? "slice" : "slices"
+    }. The pizza cut into fewer slices has larger slices, so the smaller denominator is greater.`;
+  } else {
+    const bigDenominator = pick(settings.denominators, random);
+    let smallDenominator = pick(settings.denominators, random);
+    while (smallDenominator === bigDenominator) {
+      smallDenominator = pick(settings.denominators, random);
+    }
+    const moreThanHalf = {
+      numerator: Math.floor(bigDenominator / 2) + 1,
+      denominator: bigDenominator,
+    };
+    const lessThanHalf = {
+      numerator: randomInt(random, 1, Math.max(1, Math.ceil(smallDenominator / 2) - 1)),
+      denominator: smallDenominator,
+    };
+    left = moreThanHalf;
+    right = lessThanHalf;
+    reasoning = `Compare each fraction to 1/2. ${fractionText(moreThanHalf)} is more than 1/2, and ${fractionText(lessThanHalf)} is less than 1/2.`;
+  }
+
+  if (random() < 0.5) {
+    const swap = left;
+    left = right;
+    right = swap;
+  }
+
+  const leftText = fractionText(left);
+  const rightText = fractionText(right);
+  const greater = compareFractionValues(left, right) > 0 ? left : right;
+  const smaller = greater === left ? right : left;
+  const greaterText = fractionText(greater);
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "compare-fractions",
+    standard: "3.ANR.7",
+    story: `Team A has ${leftText} of a pizza. Team B has ${rightText} of a same-size pizza.`,
+    question: "Which team has the greater fraction of pizza? Type the greater fraction.",
+    answer: greater,
+    visual: {
+      type: "fraction-pair",
+      left,
+      right,
+      unit: "pizza",
+    },
+    strategies: ["compare-fractions", "fraction-parts", "number-line"],
+    explanationFrames: [
+      reasoning,
+      `${leftText} and ${rightText} describe parts of the same-size whole.`,
+      `${greaterText} is greater than ${fractionText(smaller)}.`,
+    ],
+    hint: `Both wholes are the same size. Compare the shaded amounts in the two bars, or compare each fraction to 1/2.`,
+    workedExample: `The greater fraction is ${greaterText}.`,
+  };
+}
+
 function generateChallenge(
   mission: Mission,
   random: () => number,
@@ -1054,6 +1409,14 @@ function generateChallenge(
       return inverseChallenge(mission, random, difficulty, index);
     case "fluency":
       return fluencyChallenge(mission, random, difficulty, index);
+    case "unit-fractions":
+      return unitFractionsChallenge(mission, random, difficulty, index);
+    case "fraction-number-line":
+      return fractionNumberLineChallenge(mission, random, difficulty, index);
+    case "equivalent-fractions":
+      return equivalentFractionsChallenge(mission, random, difficulty, index);
+    case "compare-fractions":
+      return compareFractionsChallenge(mission, random, difficulty, index);
   }
 }
 
@@ -1063,18 +1426,50 @@ export function generateMissionChallenges(
   difficulty: ChallengeDifficulty = "medium",
 ): Challenge[] {
   const random = mulberry32(seed);
-  return Array.from(
-    { length: challengeCountForDifficulty(mission, difficulty) },
-    (_, index) => generateChallenge(mission, random, difficulty, index),
-  );
+  const count = challengeCountForDifficulty(mission, difficulty);
+  const challenges: Challenge[] = [];
+  const seen = new Set<string>();
+  let attempts = 0;
+
+  // Keep a six-challenge round varied. Regenerate a duplicate before moving on.
+  while (challenges.length < count && attempts < count * 30) {
+    attempts += 1;
+    const next = generateChallenge(mission, random, difficulty, challenges.length);
+    const signature = `${JSON.stringify(next.visual)}|${JSON.stringify(next.answer)}`;
+    if (seen.has(signature)) {
+      continue;
+    }
+    seen.add(signature);
+    challenges.push(next);
+  }
+
+  while (challenges.length < count) {
+    challenges.push(generateChallenge(mission, random, difficulty, challenges.length));
+  }
+
+  return challenges;
 }
 
 export function isCorrectAnswer(challenge: Challenge, rawValue: string): boolean {
-  const normalized = rawValue.trim();
-  if (!/^\d+$/.test(normalized)) {
+  if (typeof challenge.answer === "number") {
+    const normalized = rawValue.trim();
+    if (!/^\d+$/.test(normalized)) {
+      return false;
+    }
+    return Number.parseInt(normalized, 10) === challenge.answer;
+  }
+
+  const match = rawValue.trim().match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (!match) {
     return false;
   }
-  return Number.parseInt(normalized, 10) === challenge.answer;
+  const numerator = Number.parseInt(match[1], 10);
+  const denominator = Number.parseInt(match[2], 10);
+  if (denominator === 0) {
+    return false;
+  }
+  // Accept any fraction that names the same amount (for example 4/8 = 1/2).
+  return numerator * challenge.answer.denominator === challenge.answer.numerator * denominator;
 }
 
 function factParts(challenge: Challenge): { a: number; b: number; product: number } {
@@ -1096,11 +1491,83 @@ function factParts(challenge: Challenge): { a: number; b: number; product: numbe
       return { a: visual.total / visual.groupSize, b: visual.groupSize, product: visual.total };
     case "fact-family":
       return { a: visual.a, b: visual.b, product: visual.product };
+    default:
+      return { a: 1, b: 1, product: 1 };
+  }
+}
+
+function fractionHintParts(
+  challenge: Challenge,
+): { numerator: number; denominator: number } | null {
+  const visual = challenge.visual;
+  switch (visual.type) {
+    case "fraction-bar":
+    case "fraction-circle":
+      return { numerator: visual.shaded, denominator: visual.parts };
+    case "fraction-number-line":
+      return { numerator: visual.mark, denominator: visual.denominator };
+    case "fraction-equivalent":
+      return {
+        numerator: visual.from.numerator,
+        denominator: visual.from.denominator,
+      };
+    default:
+      return null;
+  }
+}
+
+function fractionStrategyHint(strategy: StrategyId, challenge: Challenge): string {
+  const visual = challenge.visual;
+  const parts = fractionHintParts(challenge);
+
+  switch (strategy) {
+    case "fraction-parts":
+      return parts
+        ? `The whole is split into ${parts.denominator} equal parts. The denominator tells how many parts in all; the numerator tells how many you are counting.`
+        : "Count the equal parts in each whole, then compare the shaded parts.";
+    case "unit-fractions":
+      return parts
+        ? `One equal part is 1/${parts.denominator}. Count how many of those parts you have.`
+        : "Name one equal part first, then count how many parts you have.";
+    case "number-line":
+      return parts
+        ? `Count the equal spaces from 0 to 1. There are ${parts.denominator} spaces, so each space is 1/${parts.denominator}.`
+        : "Count the equal spaces from 0 to 1 to name the fraction.";
+    case "equivalent-fractions":
+      if (visual.type === "fraction-equivalent") {
+        const multiplier = visual.toParts / visual.from.denominator;
+        return `The bottom whole has ${multiplier} times as many parts. Multiply BOTH the numerator and denominator by ${multiplier}.`;
+      }
+      return "Multiply the numerator and denominator by the same number to name the same amount with smaller slices.";
+    case "compare-fractions":
+      if (visual.type === "fraction-pair") {
+        if (visual.left.denominator === visual.right.denominator) {
+          return "Both wholes have the same number of parts, so the fraction with the larger numerator is greater.";
+        }
+        if (visual.left.numerator === visual.right.numerator) {
+          return "Both fractions count the same number of parts. Fewer, larger parts make a greater fraction, so the smaller denominator is greater.";
+        }
+        return "Compare each fraction to 1/2. The one that is more than 1/2 is greater.";
+      }
+      return "Compare the shaded amounts using the same-size whole.";
+    default:
+      return challenge.hint;
   }
 }
 
 /** A short nudge that guides thinking without giving away the final answer. */
 export function getStrategyHint(strategy: StrategyId, challenge: Challenge): string {
+  switch (strategy) {
+    case "fraction-parts":
+    case "unit-fractions":
+    case "number-line":
+    case "equivalent-fractions":
+    case "compare-fractions":
+      return fractionStrategyHint(strategy, challenge);
+    default:
+      break;
+  }
+
   if (challenge.difficulty !== "easy") {
     return challenge.hint;
   }

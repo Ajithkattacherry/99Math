@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import AnswerInput from "../components/AnswerInput";
 import ExplanationStep from "../components/ExplanationStep";
+import FractionInput from "../components/FractionInput";
 import StrategyPicker from "../components/StrategyPicker";
 import SuitModel from "../components/SuitModel";
 import VisualModel from "../components/VisualModel";
 import type { Mission } from "../data/missions";
+import { getDistrict } from "../data/districts";
 import type { ProgressState } from "../lib/progress";
 import {
   beginMission,
@@ -30,7 +32,7 @@ import {
   type ChallengeDifficulty,
 } from "../lib/webWarehouse";
 
-interface WebWarehouseActivityProps {
+interface MissionActivityProps {
   mission: Mission;
   progress: ProgressState;
   onProgressUpdate: (updater: (progress: ProgressState) => ProgressState) => void;
@@ -58,12 +60,12 @@ const EMPTY_SESSION: SessionStats = {
   strategies: [],
 };
 
-export default function WebWarehouseActivity({
+export default function MissionActivity({
   mission,
   progress,
   onProgressUpdate,
   onExit,
-}: WebWarehouseActivityProps) {
+}: MissionActivityProps) {
   const [roundSeed, setRoundSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [difficulty, setDifficulty] = useState<ChallengeDifficulty>("medium");
   const challenges = useMemo(
@@ -88,6 +90,12 @@ export default function WebWarehouseActivity({
   const selectedTierProgress = missionProgress.completedChallenges.filter((id) =>
     id.startsWith(`${mission.id}-reasoning2-${difficulty}-`),
   ).length;
+  const hasLegacyProgress = missionProgress.completedChallenges.some(
+    (id) =>
+      !DIFFICULTY_OPTIONS.some((option) =>
+        id.startsWith(`${mission.id}-reasoning2-${option.id}-`),
+      ),
+  );
   const generatedChallenge = challenges[Math.min(index, challenges.length - 1)];
   const learnerName = progress.profile.nickname;
   const challenge = useMemo(
@@ -104,6 +112,8 @@ export default function WebWarehouseActivity({
     [generatedChallenge, learnerName],
   );
   const isLast = index === challenges.length - 1;
+  const isFractionAnswer = typeof challenge.answer !== "number";
+  const districtName = getDistrict(mission.districtId)?.name ?? "district";
   const earned = Math.max(0, progress.webPoints - startPoints);
   const districtReward = SUITS.find(
     (suit) =>
@@ -235,7 +245,7 @@ export default function WebWarehouseActivity({
     return (
       <section className="activity-page">
         <button type="button" className="link-button" onClick={onExit}>
-          ← Back to Web Warehouse
+          ← Back to {districtName}
         </button>
         <div className="activity-card intro-card">
           <div className="intro-icon" aria-hidden="true">
@@ -298,10 +308,17 @@ export default function WebWarehouseActivity({
             <li>Mistakes earn web points when you fix them.</li>
           </ul>
           {missionProgress.status === "completed" && selectedTierProgress === 0 ? (
-            <p className="muted small">
-              You completed an earlier version of this mission. These reasoning
-              challenges are tracked separately.
-            </p>
+            hasLegacyProgress ? (
+              <p className="muted small">
+                You completed an earlier version of this mission. These reasoning
+                challenges are tracked separately.
+              </p>
+            ) : (
+              <p className="muted small">
+                You finished a different level of this mission. Each level keeps its
+                own solved count.
+              </p>
+            )
           ) : null}
           <button type="button" className="button" onClick={startMission}>
             Start mission
@@ -371,7 +388,7 @@ export default function WebWarehouseActivity({
               Play again
             </button>
             <button type="button" className="button button-secondary" onClick={onExit}>
-              Back to Web Warehouse
+              Back to {districtName}
             </button>
           </div>
         </div>
@@ -383,7 +400,7 @@ export default function WebWarehouseActivity({
     <section className="activity-page">
       <div className="activity-topbar">
         <button type="button" className="link-button" onClick={onExit}>
-          ← Web Warehouse
+          ← {districtName}
         </button>
         <span className="activity-progress">
           {DIFFICULTY_OPTIONS.find((item) => item.id === difficulty)?.label} · Challenge {index + 1} of {challenges.length}
@@ -445,12 +462,21 @@ export default function WebWarehouseActivity({
 
         {feedback?.kind !== "correct" ? (
           <div className="answer-area">
-            <AnswerInput
-              value={value}
-              onChange={setValue}
-              onSubmit={submit}
-              disabled={!selectedStrategy}
-            />
+            {isFractionAnswer ? (
+              <FractionInput
+                value={value}
+                onChange={setValue}
+                onSubmit={submit}
+                disabled={!selectedStrategy}
+              />
+            ) : (
+              <AnswerInput
+                value={value}
+                onChange={setValue}
+                onSubmit={submit}
+                disabled={!selectedStrategy}
+              />
+            )}
             {!selectedStrategy ? (
               <p className="muted small">
                 Pick a strategy first, then enter your answer.

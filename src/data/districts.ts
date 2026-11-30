@@ -47,7 +47,7 @@ export const DISTRICTS: District[] = [
     mission: "Cut pizzas and city blocks into equal parts and compare slices.",
     description:
       "Pizza Plaza is all about equal parts. Eythen cuts pizzas, places fractions on number-line streets, and compares slices using the same whole.",
-    status: "coming-soon",
+    status: "built",
     phase: 2,
   },
   {

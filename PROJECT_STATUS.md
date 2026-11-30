@@ -1,15 +1,17 @@
 # Project Status
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-11-30
 
 **Current branch:** `main`
-**Current handoff:** Reasoning-based Easy, Medium, and Hard tiers are complete for all eight playable Web Warehouse missions. Each level has six challenges; complexity progresses from direct one-step work to linked facts and multi-step problems. The Progress screen tracks each tier separately and preserves older challenge history as an earlier set. Build and lint pass. Generic product naming and learner-name personalization are complete. The parent sign-in flow now explains email-rate-limit errors and where to configure SMTP. Resend's free SMTP setup is documented. The deployed build includes the Supabase project configuration, so parent email sign-in is available; custom SMTP delivery and a two-device sync check remain to be confirmed. Multi-child profiles remain planned before a multi-kid rollout.
+**Current handoff:** Pizza Plaza is now a playable Phase 2 district. Four `3.ANR.7` missions cover naming equal parts, fractions on a number line, equivalent fractions, and comparing fractions, each with Easy, Medium, and Hard tiers of six challenges. Fraction answer boxes, bar/circle/number-line models, strategy cards, hints, explanations, and effort rewards all reuse the shared mission loop. The earlier Crate Packing 0/6 bug is fixed by migrating legacy challenge IDs on load and cloud merge. Build and lint pass, and local verification reached Easy 6/6 on all four Pizza Plaza missions with progress surviving reload. Generic product naming and learner-name personalization are complete. The parent sign-in flow now explains email-rate-limit errors and where to configure SMTP. Resend's free SMTP setup is documented. The deployed build includes the Supabase project configuration, so parent email sign-in is available; custom SMTP delivery and a two-device sync check remain to be confirmed. Multi-child profiles remain planned before a multi-kid rollout.
 
 ## Status at a glance
 
 | Status | Feature | Notes |
 |---|---|---|
 | **Complete** | Phase 1: Web Warehouse | Eight playable missions with strategies, visual models, hints, explanations, effort rewards, and browser-local progress. |
+| **Complete** | Phase 2: Pizza Plaza | Four playable `3.ANR.7` missions: equal parts, number-line fractions, equivalent fractions, and comparing fractions. Each has six Easy, Medium, and Hard challenges with fraction models and a two-box fraction answer. |
+| **Complete** | Legacy challenge migration | Saved and synced challenges from pre-tier IDs now map onto the current tier IDs, so Crate Packing and the other missions keep their solved counts after the reasoning-tier update. |
 | **Complete** | District-based suit collection | Seven suits; district completion unlocks suits. The weekly challenge suit awaits the future challenge feature. |
 | **Complete** | Generic title and learner-name personalization | Product and browser titles say “Spider-Man Math Quest”; the saved hero nickname personalizes greetings, district copy, and challenge stories. Eythen remains the default. Build and lint pass. |
 | **Complete** | Difficulty by reasoning complexity | All eight playable missions have six challenges in every tier. Easy is direct, Medium connects facts or requires an inference, and Hard uses linked multi-step calculations. Tier progress is separately tracked; the cloud badge continues to show sync state. Build and lint pass. Future districts receive these tiers as their missions are built. |
@@ -17,7 +19,7 @@
 | **Configured** | Cross-device progress sync | The deployed build includes the Supabase project URL and publishable key, so the Progress screen offers parent email sign-in. Database migration, first-sign-in import, and per-device merge logic are in place for one learner profile per parent account; a final two-device sync check remains. |
 | **Upcoming** | Separate child profiles | Next before multi-kid cloud rollout: one parent login should manage each child's isolated progress profile. The current app has no child selector or per-child cloud partition yet. |
 | **Upcoming** | Skill-adaptive challenges | Planned after child profiles; challenge recommendations should use each child's own practice history and skill signals. |
-| **Upcoming** | Phase 2: fractions and number sense | Pizza Plaza and Number Skyline have no playable missions yet. |
+| **In progress** | Phase 2: fractions and number sense | Pizza Plaza is playable. Number Skyline (`3.ANR.1`, `3.ANR.2`, `3.ANR.6`) still needs its missions. |
 | **Upcoming** | Phase 3 districts and 3D suit viewer | Measurement, geometry, data, and 3D suit models remain planned. |
 
 ## Cross-device sync plan
@@ -61,13 +63,23 @@ requires a verified domain. Keep its API key in Supabase only.
 
 ## Verification and handoff
 
-- `npm run build` and `npm run lint` passed after the sync integration.
+- `npm run build` and `npm run lint` passed after the Pizza Plaza and legacy-ID changes.
+- Local verification on `http://localhost:5173`: all four Pizza Plaza missions
+  reached Easy 6/6, the Progress screen showed 4/4 missions complete and Iron
+  Spider unlocked, and the counts survived a page reload.
+- Fraction generation was checked across 25 seeds per mission and difficulty:
+  no duplicate challenges in a round, no out-of-range fractions, and every
+  generated answer was accepted by the answer checker.
+- Cloud snapshots use the same load/merge normalisation, so the legacy-ID and
+  new fraction IDs travel through sync without a schema change.
 - The deployed build contains the Supabase project URL and publishable key; the
   Progress screen reports “Not connected” and offers the parent email form
   instead of “Cloud sync is not configured.”
 - The local preview without environment variables still reports local-only.
 - The suit changes are committed as `d704275`.
 - A signed-in two-device sync check remains to be confirmed.
+- A tablet-width visual pass for the new fraction bars, circles, and number
+  lines is still recommended on a real device.
 
 For scope and acceptance criteria, see [plan.md](./plan.md) and
 [requirements.md](./requirements.md). Update this file and the plan's status

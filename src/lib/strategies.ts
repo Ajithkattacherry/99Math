@@ -19,7 +19,12 @@ export type StrategyId =
   | "repeated-subtraction"
   | "inverse"
   | "fact-family"
-  | "recall";
+  | "recall"
+  | "fraction-parts"
+  | "unit-fractions"
+  | "number-line"
+  | "equivalent-fractions"
+  | "compare-fractions";
 
 export interface Strategy {
   id: StrategyId;
@@ -124,6 +129,36 @@ export const STRATEGIES: Strategy[] = [
     label: "I know it",
     short: "Use a fact you already know by heart.",
     icon: "⚡",
+  },
+  {
+    id: "fraction-parts",
+    label: "Equal parts",
+    short: "Count all the equal parts, then count the parts you have.",
+    icon: "🍕",
+  },
+  {
+    id: "unit-fractions",
+    label: "One part at a time",
+    short: "Name one equal part, then count how many parts you have.",
+    icon: "1️⃣",
+  },
+  {
+    id: "number-line",
+    label: "Number line",
+    short: "Count the equal spaces from 0 to 1 to find the fraction.",
+    icon: "📏",
+  },
+  {
+    id: "equivalent-fractions",
+    label: "Same-size slices",
+    short: "Multiply the numerator and denominator by the same number.",
+    icon: "🟰",
+  },
+  {
+    id: "compare-fractions",
+    label: "Compare slices",
+    short: "Use the same whole to decide which fraction is larger.",
+    icon: "⚖️",
   },
 ];
 

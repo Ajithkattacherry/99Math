@@ -1,4 +1,4 @@
-import WebWarehouseActivity from "../activities/WebWarehouseActivity";
+import MissionActivity from "../activities/MissionActivity";
 import { getMission } from "../data/missions";
 import type { View } from "../lib/navigation";
 import type { ProgressState } from "../lib/progress";
@@ -52,7 +52,7 @@ export default function ActivityScreen({
   }
 
   return (
-    <WebWarehouseActivity
+    <MissionActivity
       key={mission.id}
       mission={mission}
       progress={progress}

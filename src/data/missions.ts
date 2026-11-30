@@ -10,7 +10,11 @@ export type SkillId =
   | "fair-share"
   | "grouping"
   | "inverse"
-  | "fluency";
+  | "fluency"
+  | "unit-fractions"
+  | "fraction-number-line"
+  | "equivalent-fractions"
+  | "compare-fractions";
 
 export interface Mission {
   id: string;
@@ -151,6 +155,66 @@ export const MISSIONS: Mission[] = [
     status: "built",
     strategies: ["recall", "doubling", "skip-count"],
     icon: "⚡",
+  },
+  {
+    id: "pp-slice-fractions",
+    districtId: "pizza-plaza",
+    title: "Slice the Pizza",
+    subtitle: "Name equal parts of a whole",
+    standards: ["3.ANR.7"],
+    objective: "Name the fraction shown by equal parts of one whole.",
+    intro:
+      "The Pizza Plaza ovens are hot. Cut each pizza into equal slices and name the part that is topped.",
+    skill: "unit-fractions",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["fraction-parts", "unit-fractions", "number-line"],
+    icon: "🍕",
+  },
+  {
+    id: "pp-number-line",
+    districtId: "pizza-plaza",
+    title: "Fraction Streets",
+    subtitle: "Fractions on a number line",
+    standards: ["3.ANR.7"],
+    objective: "Locate and name fractions on a number line from 0 to 1.",
+    intro:
+      "A new street runs from 0 to 1. The web signal lands on a mark. Use the equal spaces to name the fraction.",
+    skill: "fraction-number-line",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["number-line", "fraction-parts", "unit-fractions"],
+    icon: "🛣️",
+  },
+  {
+    id: "pp-equivalent",
+    districtId: "pizza-plaza",
+    title: "Same-Size Slices",
+    subtitle: "Equivalent fractions",
+    standards: ["3.ANR.7"],
+    objective: "Recognise fractions that name the same amount.",
+    intro:
+      "Two pizzas are the same size but cut differently. Find how many smaller slices match the same amount.",
+    skill: "equivalent-fractions",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["equivalent-fractions", "fraction-parts", "number-line"],
+    icon: "🟰",
+  },
+  {
+    id: "pp-compare",
+    districtId: "pizza-plaza",
+    title: "Slice Showdown",
+    subtitle: "Compare fractions",
+    standards: ["3.ANR.7"],
+    objective: "Compare two fractions of the same whole and name the greater one.",
+    intro:
+      "Two rescue teams want the bigger share. Compare the slices carefully, then type the greater fraction.",
+    skill: "compare-fractions",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["compare-fractions", "fraction-parts", "number-line"],
+    icon: "⚖️",
   },
 ];
 

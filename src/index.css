@@ -984,6 +984,160 @@ p {
   text-align: center;
 }
 
+/* --------------------------------------------------------- fraction models */
+
+.model-fraction {
+  width: 100%;
+}
+
+.fraction-bar-wrap {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: min(100%, 460px);
+}
+
+.fraction-bar {
+  display: flex;
+  width: 100%;
+  height: 74px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.fraction-part {
+  flex: 1 1 0;
+  border-right: 2px solid rgba(16, 26, 51, 0.5);
+}
+
+.fraction-part:last-child {
+  border-right: 0;
+}
+
+.fraction-part.shaded {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--accent),
+    var(--accent) 10px,
+    #f26666 10px,
+    #f26666 20px
+  );
+}
+
+.fraction-caption {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 12px;
+}
+
+.fraction-circle-wrap {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.fraction-circle {
+  position: relative;
+  width: clamp(140px, 38vw, 210px);
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  overflow: hidden;
+  background: conic-gradient(
+    var(--accent) 0 var(--shade-angle, 0deg),
+    var(--surface) var(--shade-angle, 0deg) 360deg
+  );
+}
+
+.fraction-spoke {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 50%;
+  margin-left: -1px;
+  background: rgba(16, 26, 51, 0.5);
+  transform-origin: bottom center;
+}
+
+.number-line-wrap {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  width: min(100%, 480px);
+  padding-top: 10px;
+}
+
+.number-line {
+  position: relative;
+  width: 100%;
+  height: 62px;
+}
+
+.number-line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.number-line-tick {
+  position: absolute;
+  top: 28px;
+  width: 2px;
+  height: 18px;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+
+.number-line-edge {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.number-line-star {
+  position: absolute;
+  top: -4px;
+  transform: translateX(-50%);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.fraction-pair {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+
+.fraction-pair-item {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.fraction-side-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .fact-triangle {
   display: grid;
   gap: 10px;
@@ -1177,6 +1331,32 @@ p {
 .input:disabled {
   background: var(--surface-2);
   color: var(--muted);
+}
+
+/* Two boxes and a bar make a fraction answer easier to tap on a tablet. */
+.fraction-answer-row {
+  align-items: center;
+}
+
+.fraction-input {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.fraction-input .fraction-input-box {
+  width: 92px;
+  min-height: 48px;
+  padding: 6px 8px;
+  font-size: 1.35rem;
+}
+
+.fraction-input .fraction-input-bar {
+  width: 72px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ink);
 }
 
 .text-input {

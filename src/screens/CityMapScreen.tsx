@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { DISTRICTS } from "../data/districts";
-import { missionsForDistrict } from "../data/missions";
+import { builtMissions, missionsForDistrict } from "../data/missions";
 import type { View } from "../lib/navigation";
 import type { ProgressState } from "../lib/progress";
 import { getMissionProgress } from "../lib/progress";
@@ -23,8 +23,8 @@ export default function CityMapScreen({ progress, onNavigate }: CityMapScreenPro
     : "Start";
   const nextSuitInfo = nextSuit(progress);
   const suitsUnlocked = unlockedSuitCount(progress);
-  const webMissions = missionsForDistrict("web-warehouse");
-  const webCompleted = webMissions.filter(
+  const allMissions = builtMissions();
+  const completedMissions = allMissions.filter(
     (mission) => getMissionProgress(progress, mission.id).status === "completed",
   ).length;
 
@@ -45,9 +45,9 @@ export default function CityMapScreen({ progress, onNavigate }: CityMapScreenPro
           </div>
           <div className="hero-stat">
             <span>
-              {webCompleted}/{webMissions.length}
+              {completedMissions}/{allMissions.length}
             </span>
-            <small>Web Warehouse missions</small>
+            <small>missions complete</small>
           </div>
           <div className="hero-stat">
             <span>
@@ -90,7 +90,7 @@ export default function CityMapScreen({ progress, onNavigate }: CityMapScreenPro
       <div className="section-heading">
         <h2>City districts</h2>
         <p className="muted">
-          Web Warehouse is open. The other districts arrive in later phases.
+          Web Warehouse and Pizza Plaza are open. The other districts arrive in later phases.
         </p>
       </div>
 
