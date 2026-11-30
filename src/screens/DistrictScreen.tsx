@@ -172,7 +172,7 @@ export default function DistrictScreen({
                   <span className="mission-title">{mission.title}</span>
                   <span className="mission-subtitle">{mission.subtitle}</span>
                   <span className="mission-meta">
-                    {mission.standards.join(" · ")} · {mission.challengeCount} challenges
+                    {mission.standards.join(" · ")} · {mission.challengeCount} challenges per tier ({(mission.challengeCount * 3)} total)
                   </span>
                 </span>
                 <span className={`mission-status ${missionProgress.status}`}>
