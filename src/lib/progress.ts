@@ -11,6 +11,7 @@ import type { StrategyId } from "./strategies";
 import type { SuitId } from "./rewards";
 import { WEB_POINTS } from "./rewards";
 import { DEFAULT_LEARNER_NICKNAME } from "./learnerText";
+import { MISSIONS } from "../data/missions";
 
 export type MissionStatus = "not-started" | "in-progress" | "completed";
 
@@ -82,6 +83,49 @@ function stringArray(value: unknown): string[] {
 
 function uniqueSortedStrings(value: unknown): string[] {
   return [...new Set(stringArray(value))].sort();
+}
+
+const DIFFICULTY_IDS = new Set(["easy", "medium", "hard"]);
+
+/**
+ * Challenge IDs changed when reasoning tiers were introduced:
+ *   ww-equal-groups-0            (pre-tier, easiest)
+ *   ww-equal-groups-easy-0       (first tier release)
+ *   ww-equal-groups-reasoning2-easy-0 (current)
+ * Map the older forms onto the current form so saved and synced progress keeps
+ * counting toward the right tier instead of showing 0/6.
+ */
+function normalizeChallengeId(challengeId: string): string {
+  if (challengeId.includes("-reasoning2-")) {
+    return challengeId;
+  }
+  for (const mission of MISSIONS) {
+    const prefix = `${mission.id}-`;
+    if (!challengeId.startsWith(prefix)) {
+      continue;
+    }
+    const rest = challengeId.slice(prefix.length).split("-");
+    if (
+      rest.length === 2 &&
+      DIFFICULTY_IDS.has(rest[0]) &&
+      /^\d+$/.test(rest[1]) &&
+      Number(rest[1]) < mission.challengeCount
+    ) {
+      return `${mission.id}-reasoning2-${rest[0]}-${rest[1]}`;
+    }
+    if (
+      rest.length === 1 &&
+      /^\d+$/.test(rest[0]) &&
+      Number(rest[0]) < mission.challengeCount
+    ) {
+      return `${mission.id}-reasoning2-easy-${rest[0]}`;
+    }
+  }
+  return challengeId;
+}
+
+function normalizeChallengeIds(value: unknown): string[] {
+  return [...new Set(stringArray(value).map(normalizeChallengeId))].sort();
 }
 
 function objectRecord(value: unknown): Record<string, unknown> {
@@ -178,9 +222,9 @@ function normalizeMission(value: unknown, deviceId: string): MissionProgress {
     ...totals,
     countersByDevice,
     strategiesTried: uniqueSortedStrings(record.strategiesTried) as StrategyId[],
-    explainedChallenges: uniqueSortedStrings(record.explainedChallenges),
-    mistakeChallenges: uniqueSortedStrings(record.mistakeChallenges),
-    completedChallenges: uniqueSortedStrings(record.completedChallenges),
+    explainedChallenges: normalizeChallengeIds(record.explainedChallenges),
+    mistakeChallenges: normalizeChallengeIds(record.mistakeChallenges),
+    completedChallenges: normalizeChallengeIds(record.completedChallenges),
     lastPlayedAt: typeof record.lastPlayedAt === "number" ? record.lastPlayedAt : null,
     completedAt: typeof record.completedAt === "number" ? record.completedAt : null,
   };
