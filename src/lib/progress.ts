@@ -10,7 +10,7 @@
 import type { StrategyId } from "./strategies";
 import type { SuitId } from "./rewards";
 import { WEB_POINTS } from "./rewards";
-import { DEFAULT_LEARNER_NICKNAME } from "./learnerText";
+import { LEGACY_DEFAULT_LEARNER_NICKNAME } from "./learnerText";
 import { MISSIONS } from "../data/missions";
 
 export type MissionStatus = "not-started" | "in-progress" | "completed";
@@ -91,7 +91,8 @@ const DIFFICULTY_IDS = new Set(["easy", "medium", "hard"]);
  * Challenge IDs changed when reasoning tiers were introduced:
  *   ww-equal-groups-0            (pre-tier, easiest)
  *   ww-equal-groups-easy-0       (first tier release)
- *   ww-equal-groups-reasoning2-easy-0 (current)
+ *   ww-equal-groups-reasoning2-easy-0 (current for existing tiers)
+ *   pp-unit-fractions-reasoning3-medium-0 (revised fraction reasoning)
  * Map the older forms onto the current form so saved and synced progress keeps
  * counting toward the right tier instead of showing 0/6.
  */
@@ -233,7 +234,7 @@ function normalizeMission(value: unknown, deviceId: string): MissionProgress {
 function defaultProfile(): PlayerProfile {
   const now = Date.now();
   return {
-    nickname: DEFAULT_LEARNER_NICKNAME,
+    nickname: "",
     suit: "classic",
     createdAt: now,
     updatedAt: 0,
@@ -251,17 +252,23 @@ function normalizeProfile(value: unknown): PlayerProfile {
     record.suit === "golden" ||
     record.suit === "weekly";
   const createdAt = numberOrZero(record.createdAt) || Date.now();
+  const updatedAt =
+    typeof record.updatedAt === "number" && Number.isFinite(record.updatedAt)
+      ? Math.max(0, record.updatedAt)
+      : createdAt;
+  const savedNickname =
+    typeof record.nickname === "string" ? record.nickname.trim() : "";
   return {
+    // Older builds assigned Eythen as the untouched default with updatedAt 0.
+    // Keep a name saved through the Hero screen, including an explicitly chosen
+    // "Eythen", because updateProfile records a nonzero timestamp.
     nickname:
-      typeof record.nickname === "string" && record.nickname.trim()
-        ? record.nickname.trim()
-        : DEFAULT_LEARNER_NICKNAME,
+      savedNickname === LEGACY_DEFAULT_LEARNER_NICKNAME && updatedAt === 0
+        ? ""
+        : savedNickname,
     suit: validSuit ? record.suit as SuitId : "classic",
     createdAt,
-    updatedAt:
-      typeof record.updatedAt === "number" && Number.isFinite(record.updatedAt)
-        ? Math.max(0, record.updatedAt)
-        : createdAt,
+    updatedAt,
   };
 }
 
@@ -574,7 +581,7 @@ export function updateProfile(
       ...state.profile,
       ...updates,
       nickname:
-        updates.nickname !== undefined && updates.nickname.trim()
+        updates.nickname !== undefined
           ? updates.nickname.trim()
           : state.profile.nickname,
       updatedAt: now,

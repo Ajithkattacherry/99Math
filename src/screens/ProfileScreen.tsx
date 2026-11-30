@@ -35,13 +35,13 @@ export default function ProfileScreen({
 
       <div className="page-heading">
         <h1>Hero profile</h1>
-        <p className="muted">Your hero name and suit are saved on this device.</p>
+        <p className="muted">Your hero name and suit are saved with your progress.</p>
       </div>
 
       <div className="card profile-hero-card">
         <SuitModel suit={currentSuit} size="large" />
         <div>
-          <h2>{progress.profile.nickname}</h2>
+          <h2>{progress.profile.nickname || "Your hero"}</h2>
           <p className="muted">{currentSuit.name}</p>
           <p className="muted small">{progress.webPoints} web points</p>
           {nextSuitInfo ? (
@@ -58,13 +58,14 @@ export default function ProfileScreen({
       <div className="card">
         <div className="section-title">Hero name</div>
         <p className="muted small">
-          Used in greetings and story problems. The default name is Eythen.
+          Add a name to personalize greetings and story problems. This is optional.
         </p>
         <div className="profile-form">
           <input
             className="input text-input"
             value={nickname}
             maxLength={20}
+            placeholder="Enter a hero name"
             onChange={(event) => {
               setNickname(event.target.value);
               setSaved(false);
@@ -75,7 +76,7 @@ export default function ProfileScreen({
             type="button"
             className="button"
             onClick={saveNickname}
-            disabled={nickname.trim().length === 0}
+            disabled={nickname.trim() === progress.profile.nickname}
           >
             Save name
           </button>

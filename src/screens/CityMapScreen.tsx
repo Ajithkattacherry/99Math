@@ -32,7 +32,11 @@ export default function CityMapScreen({ progress, onNavigate }: CityMapScreenPro
     <div className="city-page">
       <section className="city-hero">
         <div className="hero-copy">
-          <span className="hero-eyebrow">Welcome, {progress.profile.nickname}</span>
+          <span className="hero-eyebrow">
+            {progress.profile.nickname
+              ? `Welcome, ${progress.profile.nickname}`
+              : "Welcome, hero!"}
+          </span>
           <h1>Spider-Man City</h1>
           <p>
             Choose a district. Every mission earns web points for effort — not speed.

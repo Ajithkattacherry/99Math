@@ -8,36 +8,44 @@ never for speed**.
 The curriculum is aligned to the **2026 North Carolina Grade 3 mathematics
 standards** (`3.ANR`, `3.SGMR`, `3.RD`).
 
-The editable hero name personalizes greetings and story problems. It defaults
-to Eythen and can be changed from the **Hero** screen.
+The optional hero name personalizes greetings and story problems. No name is
+pre-filled; enter one from the **Hero** screen whenever you are ready.
 
 ## Current status
 
-**Phase 1 — Spider-Man City + Web Warehouse (playable):**
+**Phases 1 and 2 — three districts are playable:**
 
-- [x] Spider-Man City map with all seven districts (six marked *Coming soon*).
+- [x] Spider-Man City map with all seven districts; Web Warehouse, Pizza Plaza,
+  and Number Skyline are open, and four Phase 3 districts are marked *Coming soon*.
 - [x] Web Warehouse district with **8 playable missions** covering `3.ANR.3`–`3.ANR.5`:
   equal groups, arrays, decomposing a factor, multiples of ten, fair share,
   grouping, fact families, and fluency.
+- [x] Pizza Plaza with four fraction missions and Number Skyline with four
+  place-value, addition, subtraction, and estimation missions.
+- [x] Easy, Medium, and Hard tiers keep six challenges per mission while
+  increasing the reasoning required. Pizza Plaza uses direct reading in Easy,
+  complements or unshaded amounts in Medium, and linked multi-step reasoning in
+  Hard.
 - [x] Strategy picker, visual models, free hints, retry, and an explain-your-thinking step.
 - [x] Effort-based web points and gadgets. **No timers or speed races.**
 - [x] Hero page with 7 suits that unlock by finishing districts.
 - [x] Player-scoped progress saved in `localStorage`, with a parent reset.
 - [x] Tablet-first responsive layout with reduced-motion support.
 
-**Cross-device progress sync — implementation complete; setup pending:** the app
-now has parent-controlled sign-in and account-scoped cloud backup. It remains
-local-only until a Supabase project and deployment settings are added. See
+**Cross-device progress sync — configured in the deployed build; verification
+pending:** the app has parent-controlled sign-in and account-scoped cloud
+progress. Custom SMTP email delivery and a two-device sync check remain. See
 [PROJECT_STATUS.md](./PROJECT_STATUS.md) for the handoff status and
-[cross-device setup](./docs/cross-device-sync-setup.md) to enable it.
+[cross-device setup](./docs/cross-device-sync-setup.md) for configuration and
+verification steps.
 The first sign-in on the original browser imports its saved progress; use the
 same browser profile and app address for that initial sync.
 Current sync supports one learner profile per parent account. Separate profiles
 for multiple children and skill-adaptive challenges are upcoming; each child's
 progress and challenge history will remain independent under the parent's login.
 
-Later phases add the remaining districts: fractions, place value, area/perimeter,
-time/measurement, geometry, and data.
+Phase 3 adds the remaining districts: area/perimeter, time/measurement, geometry,
+and data.
 
 ## How a mission works
 
@@ -136,9 +144,9 @@ for the product requirements.
 
 ### Phase summary
 
-1. **Phase 1** — Spider-Man City + Web Warehouse (multiplication and division).
-2. **Phase 2** — Pizza Plaza (fractions) and Number Skyline (place value, addition/subtraction).
-3. **Phase 3** — Builder's Block (area/perimeter), Clock Tower (time/measurement),
+1. **Phase 1 — complete** — Spider-Man City + Web Warehouse (multiplication and division).
+2. **Phase 2 — complete** — Pizza Plaza (fractions) and Number Skyline (place value, addition/subtraction).
+3. **Phase 3 — upcoming** — Builder's Block (area/perimeter), Clock Tower (time/measurement),
    Shape Hideout (geometry), and the Daily Bugle Data Desk.
 4. **Later** — Teams, parent approval, COPPA-aware account handling, and a
    Saturday challenge.

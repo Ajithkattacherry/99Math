@@ -10,8 +10,9 @@ import { nextSuit, suitStatus } from "../lib/suits";
 import type { CloudProgressControls } from "../lib/useCloudProgress";
 import {
   challengeCountForDifficulty,
+  challengeIdPrefixForDifficulty,
   DIFFICULTY_OPTIONS,
-} from "../lib/webWarehouse";
+} from "../lib/difficulty";
 
 interface ProgressScreenProps {
   progress: ProgressState;
@@ -83,7 +84,7 @@ export default function ProgressScreen({
       <div className="card profile-summary">
         <SuitModel suit={suit} />
         <div className="profile-summary-copy">
-          <h2>{progress.profile.nickname}</h2>
+          <h2>{progress.profile.nickname || "Your hero"}</h2>
           <p className="muted">{suit.name}</p>
           <p className="muted small">{progress.webPoints} web points</p>
           {nextSuitInfo ? (
@@ -238,13 +239,13 @@ export default function ProgressScreen({
               ...option,
               count: challengeCountForDifficulty(mission, option.id),
               solved: missionProgress.completedChallenges.filter((id) =>
-                id.startsWith(`${mission.id}-reasoning2-${option.id}-`),
+                id.startsWith(challengeIdPrefixForDifficulty(mission, option.id)),
               ).length,
             }));
             const legacySolved = missionProgress.completedChallenges.filter(
               (id) =>
                 !DIFFICULTY_OPTIONS.some((option) =>
-                  id.startsWith(`${mission.id}-reasoning2-${option.id}-`),
+                  id.startsWith(challengeIdPrefixForDifficulty(mission, option.id)),
                 ),
             ).length;
             return (

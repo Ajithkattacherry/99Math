@@ -26,10 +26,12 @@ import { personalizeLearnerText } from "../lib/learnerText";
 import {
   challengeCountForDifficulty,
   DIFFICULTY_OPTIONS,
+  type ChallengeDifficulty,
+} from "../lib/difficulty";
+import {
   generateMissionChallenges,
   getStrategyHint,
   isCorrectAnswer,
-  type ChallengeDifficulty,
 } from "../lib/webWarehouse";
 
 interface MissionActivityProps {

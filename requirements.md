@@ -1,11 +1,11 @@
 # Spider-Man Math Quest — Product Requirements
 
-**Status:** Generic title and learner-name personalization are complete; cloud
-sync is configured in the deployed build, with custom SMTP and two-device
-verification continuing
+**Status:** Phases 1 and 2 are implemented. Hero names are optional. Cloud sync
+is configured in the deployed build; custom SMTP and two-device verification
+remain.
 **Audience:** Parent, designer, and implementation team
-**Learner:** Grade 3; the current profile defaults to Eythen and supports an
-editable hero name.
+**Learner:** Grade 3; the profile starts without a name and accepts an optional
+hero name.
 **Target:** A tablet-first, browser-based math adventure hosted as a static site on
 GitHub Pages.
 
@@ -18,8 +18,9 @@ persistence, strategy, and understanding — not speed or streaks.
 
 Each district states its standards and learning focus. Every mission records
 attempts, strategies tried, explanations, and mistakes fixed so a parent can see
-where the learner practiced and where another explanation may help. The editable
-hero nickname appears in greetings and story problems; it defaults to Eythen.
+where the learner practiced and where another explanation may help. An entered
+hero nickname appears in greetings and story problems; blank profiles use neutral
+“hero” wording.
 
 ## 2. Goals and non-goals
 
@@ -72,12 +73,10 @@ progress.
 | Fact Family Web | Multiplication/division connections | 3.ANR.5 |
 | Web Fluency | Facts to know by heart | 3.ANR.5 |
 
-### Planned districts
+### Districts not yet built
 
 | District | Focus | Standards | Phase |
 |---|---|---|---|
-| Pizza Plaza | Fractions | 3.ANR.7 | 2 |
-| Number Skyline | Place value, addition, subtraction, estimation | 3.ANR.1, 3.ANR.2, 3.ANR.6 | 2 |
 | Builder's Block | Area and perimeter | 3.SGMR.3 | 3 |
 | Clock Tower | Time and measurement | 3.SGMR.2 | 3 |
 | Shape Hideout | Geometry | 3.SGMR.1 | 3 |
@@ -137,14 +136,20 @@ Each mission follows a repeatable loop:
 - Tablet-first responsive layout, keyboard-operable controls, and reduced motion.
 - GitHub Pages-compatible static build and documented deployment.
 
-### P1 — Next releases
+### P1 — Implemented in the current build
 
-- Parent-controlled cross-device progress sync so the same player profile,
-  mission history, points, and suit can be continued on a phone or tablet.
+- Pizza Plaza has four `3.ANR.7` fraction missions; Number Skyline has four
+  missions for place value, addition, subtraction, and estimation.
+- Easy, Medium, and Hard tiers keep the same challenge count while increasing
+  reasoning complexity, including linked multi-step fraction challenges.
+- Parent-controlled progress sync is configured in the deployed build. Custom
+  SMTP and a two-device end-to-end check remain.
+- Mission activity code loads on demand to reduce the initial JavaScript bundle.
+
+### P1 — Upcoming
+
 - Separate learner profiles under the parent account, each with isolated local
   and cloud progress, mission history, rewards, and skill-level signals.
-- Pizza Plaza and Number Skyline districts.
-- More visual models: fraction strips, number lines, and base-ten blocks.
 - Skill-adaptive challenges and review based on the selected child's own practice
   history, without hiding grade-level content or rewarding speed.
 - Optional parent view with standards mapping and practice summaries.

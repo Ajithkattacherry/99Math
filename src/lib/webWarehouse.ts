@@ -9,7 +9,15 @@
 
 import type { StandardCode } from "../data/standards";
 import type { Mission, SkillId } from "../data/missions";
+import {
+  challengeIdPrefixForDifficulty,
+  challengeCountForDifficulty,
+  type ChallengeDifficulty,
+} from "./difficulty";
 import type { StrategyId } from "./strategies";
+
+export { challengeCountForDifficulty, DIFFICULTY_OPTIONS } from "./difficulty";
+export type { ChallengeDifficulty } from "./difficulty";
 
 export interface Fraction {
   numerator: number;
@@ -151,18 +159,6 @@ export interface Challenge {
   workedExample: string;
 }
 
-export type ChallengeDifficulty = "easy" | "medium" | "hard";
-
-export const DIFFICULTY_OPTIONS: {
-  id: ChallengeDifficulty;
-  label: string;
-  description: string;
-}[] = [
-  { id: "easy", label: "Easy", description: "One clear step with a helpful model." },
-  { id: "medium", label: "Medium", description: "Connect two facts or follow a short plan." },
-  { id: "hard", label: "Hard", description: "Solve a multi-step problem and combine your results." },
-];
-
 interface DifficultySettings {
   groupsMax: number;
   factorMax: number;
@@ -257,13 +253,6 @@ const FRACTION_DIFFICULTY_SETTINGS: Record<
     equivalentMultipliers: [2, 3, 4],
   },
 };
-
-export function challengeCountForDifficulty(
-  mission: Mission,
-  _difficulty: ChallengeDifficulty,
-): number {
-  return mission.challengeCount;
-}
 
 interface StoryTemplate {
   setup: (a: number, b: number) => string;
@@ -520,7 +509,7 @@ function challengeId(
   difficulty: ChallengeDifficulty,
   index: number,
 ): string {
-  return `${mission.id}-reasoning2-${difficulty}-${index}`;
+  return `${challengeIdPrefixForDifficulty(mission, difficulty)}${index}`;
 }
 
 function equalGroupsChallenge(
@@ -1190,43 +1179,68 @@ function unitFractionsChallenge(
   index: number,
 ): Challenge {
   const settings = FRACTION_DIFFICULTY_SETTINGS[difficulty];
-  const parts = randomInt(random, 2, settings.slicePartsMax);
-  const shaded = randomInt(random, 1, parts - 1);
+  const parts = difficulty === "hard"
+    ? randomInt(random, 6, settings.slicePartsMax)
+    : randomInt(random, 2, settings.slicePartsMax);
   const story = pick(SLICE_STORIES, random);
-  const askingRemaining = difficulty === "hard" && index % 2 === 1;
-  const answer = askingRemaining
-    ? { numerator: parts - shaded, denominator: parts }
-    : { numerator: shaded, denominator: parts };
+  const isMedium = difficulty === "medium";
+  const isHard = difficulty === "hard";
+  let shaded = randomInt(random, 1, parts - 1);
+  let storyText = story.setup(parts, shaded);
+  let answer: Fraction;
+  let question: string;
+  let explanationFrames: string[];
+  let hint: string;
+  let workedExample: string;
+
+  if (isHard) {
+    const firstToppingCount = randomInt(random, 1, Math.floor((parts - 1) / 2));
+    const secondToppingCount = randomInt(random, 1, parts - firstToppingCount - 1);
+    const secondTopping = story.unit === "pizza" ? "pepperoni" : "chocolate chips";
+    shaded = firstToppingCount + secondToppingCount;
+    storyText = `A ${story.unit} is cut into ${parts} equal slices. ${firstToppingCount} slices have ${story.topping}, and ${secondToppingCount} different slices have ${secondTopping}.`;
+    answer = { numerator: parts - shaded, denominator: parts };
+    question = `What fraction of the ${story.unit} has no toppings?`;
+    explanationFrames = [
+      `The whole ${story.unit} has ${parts} equal slices, so the denominator is ${parts}.`,
+      `${firstToppingCount} slices have ${story.topping} and ${secondToppingCount} different slices have ${secondTopping}. Add them: ${firstToppingCount} + ${secondToppingCount} = ${shaded} topped slices.`,
+      `Subtract the topped slices from the whole: ${parts} − ${shaded} = ${parts - shaded} slices with no toppings.`,
+      `The fraction with no toppings is ${parts - shaded}/${parts}.`,
+    ];
+    hint = `First add the slices with the two toppings. Then subtract that total from ${parts} to find the untopped slices. Use ${parts} as the denominator.`;
+    workedExample = `${firstToppingCount} + ${secondToppingCount} = ${shaded}; ${parts} − ${shaded} = ${parts - shaded}, so ${parts - shaded}/${parts} has no toppings.`;
+  } else {
+    const askingRemaining = isMedium;
+    answer = {
+      numerator: askingRemaining ? parts - shaded : shaded,
+      denominator: parts,
+    };
+    question = askingRemaining
+      ? `What fraction of the ${story.unit} has no ${story.topping}?`
+      : `What fraction of the ${story.unit} has ${story.topping}?`;
+    explanationFrames = askingRemaining
+      ? [
+          `The whole ${story.unit} has ${parts} equal parts, so the denominator is ${parts}.`,
+          `${shaded} ${shaded === 1 ? "part has" : "parts have"} ${story.topping}. Subtract from the whole: ${parts} − ${shaded} = ${parts - shaded}.`,
+          `The fraction with no ${story.topping} is ${parts - shaded}/${parts}.`,
+        ]
+      : [
+          `The whole ${story.unit} has ${parts} equal parts, so the denominator is ${parts}.`,
+          `${shaded} ${shaded === 1 ? "part has" : "parts have"} ${story.topping}, so the numerator is ${shaded}.`,
+          `The fraction is ${shaded}/${parts}.`,
+        ];
+    hint = askingRemaining
+      ? `The whole has ${parts} equal parts. Subtract the ${shaded} parts with ${story.topping} from ${parts}, then write the answer over ${parts}.`
+      : `Count every equal part for the denominator. Count the parts with ${story.topping} for the numerator.`;
+    workedExample = askingRemaining
+      ? `${parts} − ${shaded} = ${parts - shaded}; ${parts - shaded} out of ${parts} equal parts is ${parts - shaded}/${parts}.`
+      : `${shaded} out of ${parts} equal parts is ${shaded}/${parts}.`;
+  }
+
   const visual =
     index % 2 === 0
       ? { type: "fraction-circle" as const, parts, shaded, unit: story.unit }
       : { type: "fraction-bar" as const, parts, shaded, unit: story.unit };
-  const question = askingRemaining
-    ? `What fraction of the ${story.unit} has no ${story.topping}?`
-    : `What fraction of the ${story.unit} has ${story.topping}?`;
-  const explanationFrames = askingRemaining
-    ? [
-        `The whole ${story.unit} is cut into ${parts} equal parts, so the denominator is ${parts}.`,
-        `${shaded} ${shaded === 1 ? "part has" : "parts have"} ${story.topping}, so ${parts} − ${shaded} = ${parts - shaded}.`,
-        `The fraction with no ${story.topping} is ${parts - shaded}/${parts}.`,
-      ]
-    : [
-        `The whole ${story.unit} is cut into ${parts} equal parts, so the denominator is ${parts}.`,
-        `${shaded} ${shaded === 1 ? "part has" : "parts have"} ${story.topping}, so the numerator is ${shaded}.`,
-        `The fraction is ${shaded}/${parts}.`,
-      ];
-  const hint = askingRemaining
-    ? `The whole has ${parts} equal parts. ${shaded} ${
-        shaded === 1 ? "part has" : "parts have"
-      } ${story.topping}, so ${parts - shaded} ${
-        parts - shaded === 1 ? "part does" : "parts do"
-      } not.`
-    : `Count every equal part for the denominator. Count the ${
-        shaded === 1 ? "part" : "parts"
-      } with ${story.topping} for the numerator.`;
-  const workedExample = askingRemaining
-    ? `${parts} − ${shaded} = ${parts - shaded}; ${parts - shaded} out of ${parts} equal parts is ${parts - shaded}/${parts}.`
-    : `${shaded} out of ${parts} equal parts is ${shaded}/${parts}.`;
 
   return {
     id: challengeId(mission, difficulty, index),
@@ -1234,7 +1248,7 @@ function unitFractionsChallenge(
     difficulty,
     skill: "unit-fractions",
     standard: "3.ANR.7",
-    story: story.setup(parts, shaded),
+    story: storyText,
     question,
     answer,
     visual,
@@ -1262,8 +1276,61 @@ function fractionNumberLineChallenge(
 ): Challenge {
   const settings = FRACTION_DIFFICULTY_SETTINGS[difficulty];
   const denominator = pick(settings.denominators, random);
-  const mark = randomInt(random, 1, denominator - 1);
+  let mark: number;
+  let storyText: string;
+  let question: string;
+  let answer: Fraction;
+  let explanationFrames: string[];
+  let hint: string;
+  let workedExample: string;
   const story = pick(STREET_STORIES, random);
+
+  if (difficulty === "hard") {
+    const start = randomInt(random, 1, denominator - 2);
+    const forward = randomInt(random, 1, Math.min(3, denominator - start));
+    const afterForward = start + forward;
+    const backward = randomInt(random, 1, Math.min(3, afterForward - 1));
+    mark = afterForward - backward;
+    storyText = `A web signal moves along a line from 0 to 1, split into ${denominator} equal spaces. It starts at ${start}/${denominator}, moves forward ${forward} spaces, then back ${backward} spaces.`;
+    answer = { numerator: mark, denominator };
+    question = `Where is the signal after both moves? Write the fraction of the whole.`;
+    explanationFrames = [
+      `Each space is 1/${denominator} of the whole.`,
+      `Start at ${start}/${denominator} and move forward ${forward} spaces: ${start} + ${forward} = ${afterForward}.`,
+      `Then move back ${backward} spaces: ${afterForward} − ${backward} = ${mark}.`,
+      `The signal ends ${mark} spaces from 0, at ${mark}/${denominator}.`,
+    ];
+    hint = `First add the forward spaces to ${start}. Then subtract the ${backward} spaces it moves back. The denominator stays ${denominator}.`;
+    workedExample = `${start} + ${forward} = ${afterForward}; ${afterForward} − ${backward} = ${mark}, so the signal ends at ${mark}/${denominator}.`;
+  } else {
+    mark = randomInt(random, 1, denominator - 1);
+    storyText = story(denominator);
+    const askingRemaining = difficulty === "medium";
+    answer = {
+      numerator: askingRemaining ? denominator - mark : mark,
+      denominator,
+    };
+    question = askingRemaining
+      ? "What fraction of the whole is between the star and 1?"
+      : "What fraction is the star at?";
+    explanationFrames = askingRemaining
+      ? [
+          `The whole line from 0 to 1 has ${denominator} equal spaces.`,
+          `The star is at ${mark}/${denominator}, leaving ${denominator} − ${mark} = ${denominator - mark} spaces to reach 1.`,
+          `The fraction between the star and 1 is ${denominator - mark}/${denominator}.`,
+        ]
+      : [
+          `The distance from 0 to 1 is one whole, split into ${denominator} equal spaces.`,
+          `Each space is 1/${denominator} of the whole.`,
+          `The star is ${mark} ${mark === 1 ? "space" : "spaces"} from 0, so it marks ${mark}/${denominator}.`,
+        ];
+    hint = askingRemaining
+      ? `Count the spaces from the star to 1. There are ${denominator} spaces in all, and the star is ${mark} spaces from 0.`
+      : `Count the spaces, not just the tick marks. There are ${denominator} equal spaces from 0 to 1.`;
+    workedExample = askingRemaining
+      ? `${denominator} − ${mark} = ${denominator - mark}; the remaining part is ${denominator - mark}/${denominator}.`
+      : `The star is ${mark} out of ${denominator} equal spaces, so it marks ${mark}/${denominator}.`;
+  }
 
   return {
     id: challengeId(mission, difficulty, index),
@@ -1271,9 +1338,9 @@ function fractionNumberLineChallenge(
     difficulty,
     skill: "fraction-number-line",
     standard: "3.ANR.7",
-    story: story(denominator),
-    question: "What fraction is the star at?",
-    answer: { numerator: mark, denominator },
+    story: storyText,
+    question,
+    answer,
     visual: {
       type: "fraction-number-line",
       denominator,
@@ -1281,13 +1348,9 @@ function fractionNumberLineChallenge(
       unit: "block",
     },
     strategies: ["number-line", "fraction-parts", "unit-fractions"],
-    explanationFrames: [
-      `The distance from 0 to 1 is one whole, split into ${denominator} equal spaces.`,
-      `Each space is 1/${denominator} of the whole.`,
-      `The star is ${mark} ${mark === 1 ? "space" : "spaces"} from 0, so it marks ${mark}/${denominator}.`,
-    ],
-    hint: `Count the spaces, not just the tick marks. There are ${denominator} equal spaces from 0 to 1.`,
-    workedExample: `The star is ${mark} out of ${denominator} equal spaces, so it marks ${mark}/${denominator}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 
@@ -1300,10 +1363,54 @@ function equivalentFractionsChallenge(
   const settings = FRACTION_DIFFICULTY_SETTINGS[difficulty];
   const base = pick(settings.equivalentBases, random);
   const multiplier = pick(settings.equivalentMultipliers, random);
-  const numerator = randomInt(random, 1, base - 1);
+  const numerator = randomInt(
+    random,
+    1,
+    difficulty === "hard" ? Math.max(1, Math.floor(base / 2)) : base - 1,
+  );
   const toParts = base * multiplier;
   const from = { numerator, denominator: base };
   const shaded = numerator * multiplier;
+  const unshaded = toParts - shaded;
+  const answer: number | Fraction = difficulty === "hard"
+    ? unshaded - shaded
+    : difficulty === "medium"
+      ? { numerator: unshaded, denominator: toParts }
+      : { numerator: shaded, denominator: toParts };
+  const question = difficulty === "hard"
+    ? "How many more equal slices are not shaded than shaded on the bottom pizza?"
+    : difficulty === "medium"
+      ? "What fraction of the bottom pizza is not shaded?"
+      : `How many of the bottom pizza's ${toParts} equal slices should be shaded to show the same amount?`;
+  const explanationFrames = difficulty === "hard"
+    ? [
+        `The top pizza shows ${numerator}/${base}.`,
+        `The bottom pizza has ${toParts} parts, ${multiplier} times as many as ${base}. So ${numerator} × ${multiplier} = ${shaded} slices are shaded.`,
+        `Find the unshaded slices: ${toParts} − ${shaded} = ${unshaded}.`,
+        `Compare the two amounts: ${unshaded} − ${shaded} = ${unshaded - shaded}.`,
+      ]
+    : difficulty === "medium"
+      ? [
+          `The top pizza shows ${numerator}/${base}.`,
+          `The bottom has ${multiplier} times as many slices, so ${numerator} × ${multiplier} = ${shaded} slices are shaded.`,
+          `Subtract from all ${toParts} slices: ${toParts} − ${shaded} = ${unshaded} unshaded slices.`,
+          `The unshaded fraction is ${unshaded}/${toParts}.`,
+        ]
+      : [
+          `The top pizza shows ${numerator}/${base}.`,
+          `The bottom pizza has ${toParts} parts, which is ${multiplier} times as many as ${base}.`,
+          `Multiply the numerator by ${multiplier}: ${numerator} × ${multiplier} = ${shaded}, so ${shaded}/${toParts} is the same amount.`,
+        ];
+  const hint = difficulty === "hard"
+    ? `First scale ${numerator}/${base} to find the shaded slices. Then find the unshaded slices and subtract the shaded count from that.`
+    : difficulty === "medium"
+      ? `Scale the shaded count by ${multiplier}, then subtract it from all ${toParts} slices. Write the unshaded count over ${toParts}.`
+      : `The bottom pizza is cut into ${multiplier} times as many slices. Shade ${multiplier} times as many slices to keep the same amount.`;
+  const workedExample = difficulty === "hard"
+    ? `${numerator} × ${multiplier} = ${shaded}; ${toParts} − ${shaded} = ${unshaded}; ${unshaded} − ${shaded} = ${unshaded - shaded} more unshaded slices.`
+    : difficulty === "medium"
+      ? `${numerator} × ${multiplier} = ${shaded}; ${toParts} − ${shaded} = ${unshaded}, so ${unshaded}/${toParts} is unshaded.`
+      : `${numerator}/${base} = (${numerator} × ${multiplier})/(${base} × ${multiplier}) = ${shaded}/${toParts}.`;
 
   return {
     id: challengeId(mission, difficulty, index),
@@ -1314,8 +1421,8 @@ function equivalentFractionsChallenge(
     story: `Two pizzas are the same size. The top pizza is cut into ${base} equal slices and ${numerator} ${
       numerator === 1 ? "is" : "are"
     } shaded. The bottom pizza is cut into ${toParts} equal slices.`,
-    question: `How many of the bottom pizza's ${toParts} equal slices should be shaded to show the same amount?`,
-    answer: { numerator: shaded, denominator: toParts },
+    question,
+    answer,
     visual: {
       type: "fraction-equivalent",
       from,
@@ -1323,13 +1430,9 @@ function equivalentFractionsChallenge(
       unit: "pizza",
     },
     strategies: ["equivalent-fractions", "fraction-parts", "number-line"],
-    explanationFrames: [
-      `The top pizza shows ${numerator}/${base}.`,
-      `The bottom pizza has ${toParts} parts, which is ${multiplier} times as many as ${base}.`,
-      `Multiply the numerator by ${multiplier}: ${numerator} × ${multiplier} = ${shaded}, so ${shaded}/${toParts} is the same amount.`,
-    ],
-    hint: `The bottom pizza is cut into ${multiplier} times as many slices. Shade ${multiplier} times as many slices to keep the same amount.`,
-    workedExample: `${numerator}/${base} = (${numerator} × ${multiplier})/(${base} × ${multiplier}) = ${shaded}/${toParts}.`,
+    explanationFrames,
+    hint,
+    workedExample,
   };
 }
 

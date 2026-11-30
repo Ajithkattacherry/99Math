@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import ActivityScreen from "./screens/ActivityScreen";
+import { lazy, Suspense, useEffect, useState } from "react";
 import CityMapScreen from "./screens/CityMapScreen";
 import DistrictScreen from "./screens/DistrictScreen";
 import ProfileScreen from "./screens/ProfileScreen";
@@ -8,6 +7,8 @@ import type { View } from "./lib/navigation";
 import type { ProgressState } from "./lib/progress";
 import { loadProgress, resetProgress, saveProgress } from "./lib/progress";
 import { useCloudProgress } from "./lib/useCloudProgress";
+
+const ActivityScreen = lazy(() => import("./screens/ActivityScreen"));
 
 export default function App() {
   const [view, setView] = useState<View>({ name: "city" });
@@ -103,12 +104,14 @@ export default function App() {
         )}
 
         {view.name === "mission" && (
-          <ActivityScreen
-            missionId={view.missionId}
-            progress={progress}
-            onProgressUpdate={updateProgress}
-            onNavigate={navigate}
-          />
+          <Suspense fallback={<div className="card" role="status">Loading mission…</div>}>
+            <ActivityScreen
+              missionId={view.missionId}
+              progress={progress}
+              onProgressUpdate={updateProgress}
+              onNavigate={navigate}
+            />
+          </Suspense>
         )}
 
         {view.name === "progress" && (

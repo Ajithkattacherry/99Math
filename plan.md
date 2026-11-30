@@ -7,17 +7,22 @@ using the same mission engine and content model.
 
 ## Current feature status
 
-Status labels are **Complete**, **Upcoming**, **In progress**, and **Setup
-pending**. Complete means the implementation is in the repository and build/lint
-checks pass; upcoming means the work has not started. Setup pending means code is
-implemented but an external service or device check remains.
+Status labels are **Complete**, **Configured**, **Upcoming**, **In progress**,
+and **Setup pending**. Complete means the implementation is in the repository
+and build/lint checks pass. Configured means the app and public project settings
+are in place but an external service or device check remains. Upcoming means the
+work has not started; setup pending means code is implemented but external
+service setup remains.
 
 | Feature | Status | Current state |
 |---|---|---|
 | Phase 1: Web Warehouse missions and local progress | **Complete** | Eight missions; progress is saved in this browser. |
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
-| Generic title and learner-name personalization | **Complete** | The product and browser titles are “Spider-Man Math Quest”; learner-facing greetings, district copy, and generated stories use the saved hero nickname. Eythen remains the default. Production build and lint pass. |
-| Easy, Medium, and Hard mission tiers | **Complete** | All eight playable missions now have six challenges at every level. Easy uses direct one-step work, Medium connects facts or adds an inference, and Hard combines multiple calculations. Progress is tracked separately by tier; older challenge records stay visible as an earlier set. Build and lint pass. Future districts receive the same structure as their missions are built. |
+| Generic title and learner-name personalization | **Complete** | The product and browser titles are “Spider-Man Math Quest”; an entered hero name personalizes greetings, district copy, and generated stories. A name-free profile is the default. |
+| Hero name defaults and legacy migration | **Complete** | New profiles start without a preset name; the untouched legacy Eythen default migrates to blank while names explicitly saved in the Hero screen are preserved. Blank names use neutral “hero” wording. |
+| Easy, Medium, and Hard mission tiers | **Complete** | All 16 playable missions now have six challenges at every level. Easy uses direct one-step work, Medium connects facts or adds an inference, and Hard combines multiple calculations. Progress is tracked separately by tier; older challenge records stay visible as an earlier set. Future districts receive the same structure as their missions are built. |
+| Pizza Plaza tier reasoning progression | **Complete** | Easy reads a fraction; Medium finds a complement or unshaded amount; Hard combines fraction and multi-step reasoning. Six challenges remain at each tier. Revised challenge IDs keep old Medium/Hard completions visible as earlier history instead of marking changed prompts solved. Build and lint pass. |
+| First-load mission bundle size | **Complete** | The mission workflow is loaded when a mission opens. Production build has a 488.39 KB initial JavaScript chunk and an 81.92 KB mission chunk, below Vite's 500 KB warning threshold; build and lint pass. |
 | Cross-device progress sync | **Configured** | The deployed build includes the Supabase project URL and publishable key; parent email sign-in is available. App integration and first-device local-progress import are implemented for one learner. A two-device verification and multi-kid rollout (separate child profiles) remain. |
 | Free sign-in email delivery | **Setup pending** | The app now explains the Supabase email-rate-limit error and the dashboard setting to fix it. Resend SMTP is documented as the free provider option; project setup still requires a verified sending domain and API key in Supabase. Provider credentials stay out of the repository. |
 | Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
@@ -31,8 +36,8 @@ latest verification state.
 ## 1. Product decisions
 
 - **Product title:** Spider-Man Math Quest; learner-facing text uses the saved
-  hero nickname, with Eythen as the default for the current profile.
-- **Learner:** Grade 3. The hero nickname is editable and personalizes greetings
+  hero nickname when one is entered and neutral hero wording when it is blank.
+- **Learner:** Grade 3. The hero nickname is optional and personalizes greetings
   and story problems without changing the parent account email.
 - **Curriculum:** 2026 North Carolina Grade 3 mathematics standards —
   `3.ANR` (Algebraic and Numerical Reasoning), `3.SGMR` (Spatial, Geometric, and
