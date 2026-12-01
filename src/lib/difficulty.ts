@@ -5,9 +5,9 @@ export const DIFFICULTY_OPTIONS: {
   label: string;
   description: string;
 }[] = [
-  { id: "easy", label: "Easy", description: "One clear step with a helpful model." },
-  { id: "medium", label: "Medium", description: "Connect two facts or follow a short plan." },
-  { id: "hard", label: "Hard", description: "Solve a multi-step problem and combine your results." },
+  { id: "easy", label: "Beginner", description: "Starting out, learning the basics." },
+  { id: "medium", label: "Champion", description: "Active participant, mastering concepts." },
+  { id: "hard", label: "Legend", description: "Expert level, true mastery." },
 ];
 
 export function challengeCountForDifficulty(
