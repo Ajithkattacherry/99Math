@@ -65,6 +65,20 @@ const EMPTY_SESSION: SessionStats = {
   strategies: [],
 };
 
+/** Joins labels as "A", "A and B", or "A, B, and C". */
+function formatLabelList(labels: string[]): string {
+  if (labels.length === 0) {
+    return "";
+  }
+  if (labels.length === 1) {
+    return labels[0];
+  }
+  if (labels.length === 2) {
+    return `${labels[0]} and ${labels[1]}`;
+  }
+  return `${labels.slice(0, -1).join(", ")}, and ${labels[labels.length - 1]}`;
+}
+
 function solvedCountForTier(
   missionProgress: MissionProgress,
   mission: Mission,
@@ -182,6 +196,11 @@ export default function MissionActivity({
     ).length;
     return solved >= challengeCountForDifficulty(mission, option.id);
   });
+  const remainingTierLabels = DIFFICULTY_OPTIONS.filter(
+    (option) =>
+      solvedCountForTier(missionProgress, mission, option.id) <
+      challengeCountForDifficulty(mission, option.id),
+  ).map((option) => option.label);
   const learnerName = progress.profile.nickname;
   const challenge = useMemo(
     () => ({
@@ -354,14 +373,14 @@ export default function MissionActivity({
             <span className="chip neutral">{mission.subtitle}</span>
           </div>
           <h1>{mission.title}</h1>
-          <p className="muted">{mission.objective}</p>
+          <p className="muted">
+            <strong>Your goal:</strong> {mission.objective}
+          </p>
           <p className="story">{mission.intro}</p>
           <fieldset className="difficulty-picker">
-            <legend className="section-title">Choose your level</legend>
+            <legend className="section-title">Choose a level</legend>
             <p className="muted small difficulty-note">
-              Every level has the same number of challenges. Beginner is always open;
-              finish all six Beginner challenges to unlock Champion, then finish
-              Champion to unlock Legend.
+              Each level has 6 challenges. Finish them all to unlock the next level.
             </p>
             <div className="difficulty-options">
               {DIFFICULTY_OPTIONS.map((option, optionIndex) => {
@@ -388,10 +407,10 @@ export default function MissionActivity({
                     <span>
                       {unlocked
                         ? option.description
-                        : `Finish ${previousLabel} ${challengeCount}/${challengeCount} to unlock.`}
+                        : `Finish all 6 ${previousLabel} challenges to unlock.`}
                     </span>
                     <small>
-                      {challengeCount} challenges · {solved}/{challengeCount} solved
+                      {solved}/{challengeCount} solved
                     </small>
                   </button>
                 );
@@ -409,25 +428,25 @@ export default function MissionActivity({
             </div>
           </div>
           <ul className="intro-rules">
-            <li>No timer and no race.</li>
+            <li>No timer. Take all the time you need.</li>
             <li>Hints are always free.</li>
-            <li>Mistakes earn web points when you fix them.</li>
+            <li>Fixing a mistake earns web points.</li>
           </ul>
           {missionProgress.status === "completed" && selectedTierProgress === 0 ? (
             hasLegacyProgress ? (
               <p className="muted small">
-                You completed an earlier version of this mission. These reasoning
-                challenges are tracked separately.
+                You solved an earlier version of this mission. These new challenges
+                count on their own.
               </p>
             ) : (
               <p className="muted small">
-                You finished a different level of this mission. Each level keeps its
-                own solved count.
+                You already finished another level. This level has its own six
+                challenges.
               </p>
             )
           ) : null}
           <button type="button" className="button" onClick={startMission}>
-            Start mission
+            Start level
           </button>
         </div>
       </section>
@@ -447,8 +466,8 @@ export default function MissionActivity({
           </p>
           {!allTiersSolved ? (
             <p className="muted small">
-              Finish Beginner, Champion, and Legend to mark this mission complete.
-              Each level keeps its own solved count.
+              Next up: finish {formatLabelList(remainingTierLabels)} to complete this
+              mission.
             </p>
           ) : null}
           <div className="summary-grid">
