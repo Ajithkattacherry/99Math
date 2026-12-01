@@ -8,7 +8,7 @@ import TimeInput from "../components/TimeInput";
 import VisualModel from "../components/VisualModel";
 import type { Mission } from "../data/missions";
 import { getDistrict } from "../data/districts";
-import type { ProgressState } from "../lib/progress";
+import type { ProgressState, MissionProgress } from "../lib/progress";
 import {
   beginMission,
   completeMission,
@@ -65,14 +65,75 @@ const EMPTY_SESSION: SessionStats = {
   strategies: [],
 };
 
+function solvedCountForTier(
+  missionProgress: MissionProgress,
+  mission: Mission,
+  tier: ChallengeDifficulty,
+): number {
+  const prefix = challengeIdPrefixForDifficulty(
+    { id: mission.id, skill: mission.skill },
+    tier,
+  );
+  return missionProgress.completedChallenges.filter((id) => id.startsWith(prefix))
+    .length;
+}
+
+/**
+ * Beginner is always open. Each later tier unlocks when the tier before it has
+ * all six challenges solved. A tier that already has saved progress stays open
+ * so existing learners do not lose access after the unlock rule is added.
+ */
+function tierIsUnlocked(
+  missionProgress: MissionProgress,
+  mission: Mission,
+  tier: ChallengeDifficulty,
+): boolean {
+  const tiers = DIFFICULTY_OPTIONS.map((option) => option.id);
+  const index = tiers.indexOf(tier);
+  if (index <= 0) {
+    return true;
+  }
+  if (missionProgress.status === "completed") {
+    return true;
+  }
+  if (solvedCountForTier(missionProgress, mission, tier) > 0) {
+    return true;
+  }
+  const previousTier = tiers[index - 1];
+  return (
+    solvedCountForTier(missionProgress, mission, previousTier) >=
+    challengeCountForDifficulty(mission, previousTier)
+  );
+}
+
+/** The first open tier that still has unsolved challenges. */
+function firstAvailableDifficulty(
+  missionProgress: MissionProgress,
+  mission: Mission,
+): ChallengeDifficulty {
+  for (const option of DIFFICULTY_OPTIONS) {
+    if (
+      tierIsUnlocked(missionProgress, mission, option.id) &&
+      solvedCountForTier(missionProgress, mission, option.id) <
+        challengeCountForDifficulty(mission, option.id)
+    ) {
+      return option.id;
+    }
+  }
+  return DIFFICULTY_OPTIONS[0].id;
+}
+
 export default function MissionActivity({
   mission,
   progress,
   onProgressUpdate,
   onExit,
 }: MissionActivityProps) {
+  const missionProgress = getMissionProgress(progress, mission.id);
   const [roundSeed, setRoundSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
-  const [difficulty, setDifficulty] = useState<ChallengeDifficulty>("medium");
+  const [difficulty, setDifficulty] = useState<ChallengeDifficulty>(() =>
+    firstAvailableDifficulty(missionProgress, mission),
+  );
   const challenges = useMemo(
     () => generateMissionChallenges(mission, roundSeed, difficulty),
     [mission, roundSeed, difficulty],
@@ -91,7 +152,6 @@ export default function MissionActivity({
   const [startPoints, setStartPoints] = useState(progress.webPoints);
   const [districtWasComplete, setDistrictWasComplete] = useState(false);
 
-  const missionProgress = getMissionProgress(progress, mission.id);
   const selectedTierProgress = missionProgress.completedChallenges.filter((id) =>
     id.startsWith(
       challengeIdPrefixForDifficulty(
@@ -166,6 +226,9 @@ export default function MissionActivity({
   }
 
   function startMission() {
+    if (!tierIsUnlocked(missionProgress, mission, difficulty)) {
+      return;
+    }
     setPhase("run");
     setIndex(0);
     setSession(EMPTY_SESSION);
@@ -180,6 +243,7 @@ export default function MissionActivity({
     setPhase("intro");
     setIndex(0);
     setSession(EMPTY_SESSION);
+    setDifficulty(firstAvailableDifficulty(missionProgress, mission));
     resetChallenge();
   }
 
@@ -295,30 +359,37 @@ export default function MissionActivity({
           <fieldset className="difficulty-picker">
             <legend className="section-title">Choose your level</legend>
             <p className="muted small difficulty-note">
-              Every level has the same number of challenges. The questions take more
-              thinking as you move up.
+              Every level has the same number of challenges. Beginner is always open;
+              finish all six Beginner challenges to unlock Champion, then finish
+              Champion to unlock Legend.
             </p>
             <div className="difficulty-options">
-              {DIFFICULTY_OPTIONS.map((option) => {
+              {DIFFICULTY_OPTIONS.map((option, optionIndex) => {
                 const challengeCount = challengeCountForDifficulty(mission, option.id);
-                const solved = missionProgress.completedChallenges.filter((id) =>
-                  id.startsWith(
-                    challengeIdPrefixForDifficulty(
-                      { id: mission.id, skill: mission.skill },
-                      option.id,
-                    ),
-                  ),
-                ).length;
+                const solved = solvedCountForTier(missionProgress, mission, option.id);
+                const unlocked = tierIsUnlocked(missionProgress, mission, option.id);
+                const previousLabel =
+                  optionIndex > 0 ? DIFFICULTY_OPTIONS[optionIndex - 1].label : "";
                 return (
                   <button
                     type="button"
-                    className={`difficulty-option ${difficulty === option.id ? "selected" : ""}`}
+                    className={`difficulty-option ${
+                      difficulty === option.id ? "selected" : ""
+                    } ${unlocked ? "" : "locked"}`}
                     aria-pressed={difficulty === option.id}
+                    aria-disabled={!unlocked}
+                    disabled={!unlocked}
                     key={option.id}
                     onClick={() => setDifficulty(option.id)}
                   >
-                    <strong>{option.label}</strong>
-                    <span>{option.description}</span>
+                    <strong>
+                      {option.label} {unlocked ? "" : "🔒"}
+                    </strong>
+                    <span>
+                      {unlocked
+                        ? option.description
+                        : `Finish ${previousLabel} ${challengeCount}/${challengeCount} to unlock.`}
+                    </span>
                     <small>
                       {challengeCount} challenges · {solved}/{challengeCount} solved
                     </small>

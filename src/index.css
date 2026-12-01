@@ -749,6 +749,22 @@ p {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
+.difficulty-option:disabled,
+.difficulty-option.locked {
+  cursor: not-allowed;
+  border-style: dashed;
+  background: var(--surface-2);
+  opacity: 0.78;
+}
+
+.difficulty-option:disabled:hover {
+  border-color: var(--border);
+}
+
+.difficulty-option.locked strong {
+  color: var(--muted);
+}
+
 .difficulty-option strong {
   color: var(--primary);
 }
