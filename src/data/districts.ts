@@ -85,8 +85,8 @@ export const DISTRICTS: District[] = [
     standards: ["3.SGMR.2"],
     mission: "Find how long until the bus arrives and how much web fluid fills the tank.",
     description:
-      "Clock Tower missions use time and measurement. Eythen works with time intervals within an hour and estimates length, capacity, and weight.",
-    status: "coming-soon",
+      "Clock Tower missions use time and measurement. Eythen works with time intervals within an hour and estimates length, capacity, and weight in customary units.",
+    status: "built",
     phase: 3,
   },
   {

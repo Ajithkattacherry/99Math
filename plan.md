@@ -20,15 +20,15 @@ service setup remains.
 | District-based hero suits | **Complete** | Implemented and committed as `d704275`. |
 | Generic title and learner-name personalization | **Complete** | The product and browser titles are “Spider-Man Math Quest”; an entered hero name personalizes greetings, district copy, and generated stories. A name-free profile is the default. |
 | Hero name defaults and legacy migration | **Complete** | New profiles start without a preset name; the untouched legacy Eythen default migrates to blank while names explicitly saved in the Hero screen are preserved. Blank names use neutral “hero” wording. |
-| Beginner, Champion, Legend mission tiers | **Complete** | All 16 playable missions now have six challenges at every level. Beginner uses direct one-step work, Champion connects facts or follows a short plan, and Legend combines multiple calculations. Progress is tracked separately by tier; older challenge records stay visible as an earlier set. Future districts receive the same structure as their missions are built. |
-| Pizza Plaza tier reasoning progression | **Complete** | Beginner reads a fraction; Champion finds a complement or unshaded amount; Hard combines fraction and multi-step reasoning. Six challenges remain at each tier. Revised challenge IDs keep old Medium/Hard completions visible as earlier history instead of marking changed prompts solved. Build and lint pass. |
+| Beginner, Champion, Legend mission tiers | **Complete** | All 24 playable missions now have six challenges at every level. Beginner uses direct one-step work, Champion connects facts or follows a short plan, and Legend combines multiple calculations. Progress is tracked separately by tier; older challenge records stay visible as an earlier set. Future districts receive the same structure as their missions are built. |
+| Pizza Plaza tier reasoning progression | **Complete** | Beginner reads a fraction; Champion finds a complement or unshaded amount; Legend combines fraction and multi-step reasoning. Six challenges remain at each tier. Revised challenge IDs keep old changed-prompt completions visible as earlier history instead of marking changed prompts solved. Build and lint pass. |
 | First-load mission bundle size | **Complete** | The mission workflow is loaded when a mission opens. Production build has a 488.39 KB initial JavaScript chunk and an 81.92 KB mission chunk, below Vite's 500 KB warning threshold; build and lint pass. |
 | Cross-device progress sync | **Configured** | The deployed build includes the Supabase project URL and publishable key; parent email sign-in is available. App integration and first-device local-progress import are implemented for one learner. A two-device verification and multi-kid rollout (separate child profiles) remain. |
 | Free sign-in email delivery | **Setup pending** | The app now explains the Supabase email-rate-limit error and the dashboard setting to fix it. Resend SMTP is documented as the free provider option; project setup still requires a verified sending domain and API key in Supabase. Provider credentials stay out of the repository. |
 | Separate child profiles | **Upcoming** | Next before multi-kid cloud rollout: one parent sign-in should manage distinct learner profiles with isolated local and cloud progress; the current app supports one learner only. |
 | Skill-adaptive challenges | **Upcoming** | After child profiles, use each child's own practice history and skill signals to tailor challenge selection and review. |
 | Phase 2: Pizza Plaza and Number Skyline | **Complete** | Pizza Plaza has four `3.ANR.7` missions and Number Skyline has four `3.ANR.1`, `3.ANR.2`, and `3.ANR.6` missions, each with six Beginner, Champion, and Legend challenges. |
-| Phase 3 districts and 3D suit viewer | **In progress** | Builder's Block added with 4 missions for `3.SGMR.3`. |
+| Phase 3 districts and 3D suit viewer | **In progress** | Builder's Block added with 4 missions for `3.SGMR.3`, and Clock Tower added with 4 missions for `3.SGMR.2`. |
 
 See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for a concise model handoff and the
 latest verification state.
@@ -125,8 +125,8 @@ type Mission = {
 | Web Warehouse | Multiplication and division | 3.ANR.3–3.ANR.5 | 1 (built) |
 | Pizza Plaza | Fractions | 3.ANR.7 | 2 |
 | Number Skyline | Place value, addition, subtraction, estimation | 3.ANR.1, 3.ANR.2, 3.ANR.6 | 2 |
-| Builder's Block | Area and perimeter | 3.SGMR.3 | 3 |
-| Clock Tower | Time and measurement | 3.SGMR.2 | 3 |
+| Builder's Block | Area and perimeter | 3.SGMR.3 | 3 (built) |
+| Clock Tower | Time and measurement | 3.SGMR.2 | 3 (built) |
 | Shape Hideout | Geometry | 3.SGMR.1 | 3 |
 | Daily Bugle Data Desk | Reasoning with data | 3.RD.1 | 3 |
 
@@ -164,7 +164,7 @@ Check the license on every downloaded model.
 - City map with all seven districts and clear *Coming soon* states.
 - Eight Web Warehouse missions: equal groups, arrays, decomposing a factor,
   multiples of ten, fair share, grouping, fact families, and fluency.
-- Easy, Medium, and Hard choices for each playable mission. Each tier has the
+- Beginner, Champion, and Legend choices for each playable mission. Each tier has the
   same number of challenges; the reasoning progresses from direct one-step work
   to linked facts and multi-step application. Future districts receive the same
   tier structure as their missions are added.
@@ -376,5 +376,5 @@ A mission is ready to publish when it has:
 2. Confirm the exact 2026 NC standard wording against the adopted crosswalk.
 3. Follow [the sync setup guide](./docs/cross-device-sync-setup.md), then verify
    progress on a phone and tablet after the Supabase project is configured.
-4. Phase 3 underway — Builder's Block is built and deployed with 4 missions for `3.SGMR.3`. Continue with Clock Tower (`3.SGMR.2`) and Shape Hideout (`3.SGMR.1`).
+4. Phase 3 underway — Builder's Block (`3.SGMR.3`) and Clock Tower (`3.SGMR.2`) are built and deployed with 4 missions each. Continue with Shape Hideout (`3.SGMR.1`) and the Daily Bugle Data Desk (`3.RD.1`).
 5. Add a small content test harness for generated challenges (bounds and answers).

@@ -18,7 +18,11 @@ export type SkillId =
   | "place-value"
   | "expanded-form"
   | "add-subtract"
-  | "estimation";
+  | "estimation"
+  | "tell-time"
+  | "elapsed-time"
+  | "measure-length"
+  | "capacity-mass";
 
 export interface Mission {
   id: string;
@@ -339,6 +343,66 @@ export const MISSIONS: Mission[] = [
     status: "built",
     strategies: ["decompose", "fact-family"],
     icon: "📏",
+  },
+  {
+    id: "ct-tell-time",
+    districtId: "clock-tower",
+    title: "Clock Face",
+    subtitle: "Tell time to the nearest minute",
+    standards: ["3.SGMR.2"],
+    objective: "Read an analog clock and write the time in hours and minutes.",
+    intro:
+      "The Clock Tower runs the city's web lifts. Read each clock face so Eythen can send every lift out on time.",
+    skill: "tell-time",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["read-clock", "minute-count"],
+    icon: "🕰️",
+  },
+  {
+    id: "ct-elapsed-time",
+    districtId: "clock-tower",
+    title: "Time Between",
+    subtitle: "Find time intervals in minutes",
+    standards: ["3.SGMR.2"],
+    objective: "Find how many minutes pass between two times, or find the finishing time.",
+    intro:
+      "Rescue drills start and stop all over the tower. Find the minutes between the clocks, then work out when a repair will finish.",
+    skill: "elapsed-time",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["elapsed-time", "count-up"],
+    icon: "⏱️",
+  },
+  {
+    id: "ct-measure-length",
+    districtId: "clock-tower",
+    title: "Web-Line Measure",
+    subtitle: "Measure length in customary units",
+    standards: ["3.SGMR.2"],
+    objective: "Measure lengths on a ruler and compare lengths in inches, feet, and yards.",
+    intro:
+      "The tower crew needs new web lines. Measure each line on the ruler, then compare lengths before the climb.",
+    skill: "measure-length",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["ruler-measure", "estimate-measure"],
+    icon: "📏",
+  },
+  {
+    id: "ct-capacity-mass",
+    districtId: "clock-tower",
+    title: "Fill the Tank",
+    subtitle: "Capacity and weight",
+    standards: ["3.SGMR.2"],
+    objective: "Solve one-step problems about capacity and weight in customary units.",
+    intro:
+      "The tower tanks and supply crates need checking. Use cups, quarts, gallons, and pounds to keep the rescue gear ready.",
+    skill: "capacity-mass",
+    challengeCount: 6,
+    status: "built",
+    strategies: ["unit-facts", "estimate-measure"],
+    icon: "🛢️",
   },
 ];
 

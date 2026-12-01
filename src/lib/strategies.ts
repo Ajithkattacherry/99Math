@@ -29,7 +29,13 @@ export type StrategyId =
   | "partial-sums"
   | "regroup"
   | "count-up"
-  | "round-to-estimate";
+  | "round-to-estimate"
+  | "read-clock"
+  | "minute-count"
+  | "elapsed-time"
+  | "ruler-measure"
+  | "estimate-measure"
+  | "unit-facts";
 
 export interface Strategy {
   id: StrategyId;
@@ -194,6 +200,42 @@ export const STRATEGIES: Strategy[] = [
     label: "Round to estimate",
     short: "Round each number to a friendly benchmark, then compute.",
     icon: "🎯",
+  },
+  {
+    id: "read-clock",
+    label: "Read the clock",
+    short: "Use the short hand for the hour and count the long hand by 5s.",
+    icon: "🕰️",
+  },
+  {
+    id: "minute-count",
+    label: "Count by 5s",
+    short: "Count the minute marks around the clock in fives.",
+    icon: "🔢",
+  },
+  {
+    id: "elapsed-time",
+    label: "Count the minutes",
+    short: "Count on from the start time to the finish time.",
+    icon: "⏱️",
+  },
+  {
+    id: "ruler-measure",
+    label: "Measure it",
+    short: "Line up one end and count the unit marks to the other end.",
+    icon: "📏",
+  },
+  {
+    id: "estimate-measure",
+    label: "Use a benchmark",
+    short: "Compare with something you know: a paperclip, a cup, or a bag of sugar.",
+    icon: "🧠",
+  },
+  {
+    id: "unit-facts",
+    label: "Unit facts",
+    short: "Use facts like 1 foot = 12 inches and 1 gallon = 4 quarts.",
+    icon: "🔁",
   },
 ];
 

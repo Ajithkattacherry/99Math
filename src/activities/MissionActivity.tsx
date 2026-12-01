@@ -4,6 +4,7 @@ import ExplanationStep from "../components/ExplanationStep";
 import FractionInput from "../components/FractionInput";
 import StrategyPicker from "../components/StrategyPicker";
 import SuitModel from "../components/SuitModel";
+import TimeInput from "../components/TimeInput";
 import VisualModel from "../components/VisualModel";
 import type { Mission } from "../data/missions";
 import { getDistrict } from "../data/districts";
@@ -33,6 +34,7 @@ import {
   generateMissionChallenges,
   getStrategyHint,
   isCorrectAnswer,
+  isTimeAnswer,
 } from "../lib/webWarehouse";
 
 interface MissionActivityProps {
@@ -91,15 +93,35 @@ export default function MissionActivity({
 
   const missionProgress = getMissionProgress(progress, mission.id);
   const selectedTierProgress = missionProgress.completedChallenges.filter((id) =>
-    id.startsWith(`${mission.id}-reasoning2-${difficulty}-`),
+    id.startsWith(
+      challengeIdPrefixForDifficulty(
+        { id: mission.id, skill: mission.skill },
+        difficulty,
+      ),
+    ),
   ).length;
   const hasLegacyProgress = missionProgress.completedChallenges.some(
     (id) =>
       !DIFFICULTY_OPTIONS.some((option) =>
-        id.startsWith(`${mission.id}-reasoning2-${option.id}-`),
+        id.startsWith(
+          challengeIdPrefixForDifficulty(
+            { id: mission.id, skill: mission.skill },
+            option.id,
+          ),
+        ),
       ),
   );
   const generatedChallenge = challenges[Math.min(index, challenges.length - 1)];
+  const allTiersSolved = DIFFICULTY_OPTIONS.every((option) => {
+    const prefix = challengeIdPrefixForDifficulty(
+      { id: mission.id, skill: mission.skill },
+      option.id,
+    );
+    const solved = missionProgress.completedChallenges.filter((id) =>
+      id.startsWith(prefix),
+    ).length;
+    return solved >= challengeCountForDifficulty(mission, option.id);
+  });
   const learnerName = progress.profile.nickname;
   const challenge = useMemo(
     () => ({
@@ -115,7 +137,8 @@ export default function MissionActivity({
     [generatedChallenge, learnerName],
   );
   const isLast = index === challenges.length - 1;
-  const isFractionAnswer = typeof challenge.answer !== "number";
+  const isFractionAnswer = typeof challenge.answer !== "number" && !isTimeAnswer(challenge.answer);
+  const isClockAnswer = isTimeAnswer(challenge.answer);
   const districtName = getDistrict(mission.districtId)?.name ?? "district";
   const earned = Math.max(0, progress.webPoints - startPoints);
   const districtReward = SUITS.find(
@@ -236,30 +259,11 @@ export default function MissionActivity({
 
   function goNext() {
     if (isLast) {
-      // Check if all three tiers are complete (6/6 each)
-      const missionProgress = getMissionProgress(progress, mission.id);
-      let allComplete = true;
-      
-      for (const difficulty of DIFFICULTY_OPTIONS.map((d) => d.id)) {
-        const prefix = challengeIdPrefixForDifficulty({ id: mission.id, skill: mission.skill }, difficulty);
-        const solved = missionProgress.completedChallenges.filter((id) =>
-          id.startsWith(prefix),
-        ).length;
-        if (solved < challengeCountForDifficulty(mission, difficulty)) {
-          allComplete = false;
-          break;
-        }
+      if (allTiersSolved) {
+        onProgressUpdate((current) => completeMission(current, mission.id));
       }
-      
-  if (allComplete) {
-    onProgressUpdate((current) => completeMission(current, mission.id));
-  } else {
-    // Show feedback that all tiers must be completed first
-    setFeedback({
-      kind: "wrong",
-      message: "Complete all difficulty tiers (Easy, Medium, Hard) before finishing the mission.",
-    });
-  }
+      // The summary explains when other tiers are still waiting, so the
+      // learner sees the next goal instead of a silent block.
       setPhase("summary");
       return;
     }
@@ -298,7 +302,12 @@ export default function MissionActivity({
               {DIFFICULTY_OPTIONS.map((option) => {
                 const challengeCount = challengeCountForDifficulty(mission, option.id);
                 const solved = missionProgress.completedChallenges.filter((id) =>
-                  id.startsWith(`${mission.id}-reasoning2-${option.id}-`),
+                  id.startsWith(
+                    challengeIdPrefixForDifficulty(
+                      { id: mission.id, skill: mission.skill },
+                      option.id,
+                    ),
+                  ),
                 ).length;
                 return (
                   <button
@@ -361,10 +370,16 @@ export default function MissionActivity({
           <div className="summary-icon" aria-hidden="true">
             🏙️
           </div>
-          <h1>Mission complete!</h1>
+          <h1>{allTiersSolved ? "Mission complete!" : "Level complete!"}</h1>
           <p className="muted">
             {mission.title} · {DIFFICULTY_OPTIONS.find((item) => item.id === difficulty)?.label} level · {mission.standards.join(" · ")}
           </p>
+          {!allTiersSolved ? (
+            <p className="muted small">
+              Finish Beginner, Champion, and Legend to mark this mission complete.
+              Each level keeps its own solved count.
+            </p>
+          ) : null}
           <div className="summary-grid">
             <div className="summary-stat">
               <span>
@@ -488,7 +503,14 @@ export default function MissionActivity({
 
         {feedback?.kind !== "correct" ? (
           <div className="answer-area">
-            {isFractionAnswer ? (
+            {isClockAnswer ? (
+              <TimeInput
+                value={value}
+                onChange={setValue}
+                onSubmit={submit}
+                disabled={!selectedStrategy}
+              />
+            ) : isFractionAnswer ? (
               <FractionInput
                 value={value}
                 onChange={setValue}

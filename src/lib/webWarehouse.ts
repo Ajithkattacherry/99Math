@@ -141,7 +141,50 @@ export type VisualModel =
       rows: { original: number; rounded: number }[];
       operations: ("+" | "−")[];
       unit: string;
+    }
+  | {
+      type: "clock";
+      hours: number;
+      minutes: number;
+      unit: string;
+      label?: string;
+    }
+  | {
+      type: "clock-pair";
+      start: ClockTime;
+      end: ClockTime;
+      unit: string;
+      startLabel: string;
+      endLabel: string;
+    }
+  | {
+      type: "clock-duration";
+      start: ClockTime;
+      minutes: number;
+      unit: string;
+      label: string;
+    }
+  | {
+      type: "ruler";
+      scaleMax: number;
+      unit: string;
+      lines: { label: string; start: number; end: number }[];
+    }
+  | {
+      type: "measure";
+      kind: "capacity" | "mass" | "length";
+      primary: { amount: number; unit: string; label: string; repeat?: number };
+      secondary?: { amount: number; unit: string; label: string };
+      note?: string;
+      unit: string;
     };
+
+export interface ClockTime {
+  hours: number;
+  minutes: number;
+}
+
+export type ChallengeAnswer = number | Fraction | ClockTime;
 
 export interface Challenge {
   id: string;
@@ -151,7 +194,7 @@ export interface Challenge {
   standard: StandardCode;
   story: string;
   question: string;
-  answer: number | Fraction;
+  answer: ChallengeAnswer;
   visual: VisualModel;
   strategies: StrategyId[];
   explanationFrames: string[];
@@ -252,6 +295,55 @@ const FRACTION_DIFFICULTY_SETTINGS: Record<
     equivalentBases: [2, 3],
     equivalentMultipliers: [2, 3, 4],
   },
+};
+
+interface ClockDifficultySettings {
+  /** Minute choices for "read the clock" challenges. */
+  minuteChoices: number[];
+  /** Minute choices for the start of an elapsed-time challenge. */
+  startMinuteChoices: number[];
+  /** Duration choices, in minutes. */
+  durations: number[];
+  /** Hard challenges ask for the finish time instead of the minutes. */
+  askFinishTime: boolean;
+}
+
+const CLOCK_DIFFICULTY_SETTINGS: Record<ChallengeDifficulty, ClockDifficultySettings> = {
+  easy: {
+    minuteChoices: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55],
+    startMinuteChoices: [0, 5, 10, 15, 20, 25, 30],
+    durations: [5, 10, 15, 20, 25, 30],
+    askFinishTime: false,
+  },
+  medium: {
+    minuteChoices: Array.from({ length: 60 }, (_, index) => index),
+    startMinuteChoices: [25, 30, 35, 40, 45, 50, 55],
+    durations: [20, 25, 30, 35, 40, 45, 50, 55],
+    askFinishTime: false,
+  },
+  hard: {
+    minuteChoices: Array.from({ length: 60 }, (_, index) => index).filter(
+      (minute) => minute % 5 !== 0 || minute > 30,
+    ),
+    startMinuteChoices: Array.from({ length: 60 }, (_, index) => index),
+    durations: [25, 30, 35, 40, 45, 50, 55],
+    askFinishTime: true,
+  },
+};
+
+interface MeasureDifficultySettings {
+  rulerMax: number;
+  lineMin: number;
+  lineMax: number;
+  startMax: number;
+  /** Hard length challenges ask for a unit conversion. */
+  conversionChance: number;
+}
+
+const MEASURE_DIFFICULTY_SETTINGS: Record<ChallengeDifficulty, MeasureDifficultySettings> = {
+  easy: { rulerMax: 12, lineMin: 3, lineMax: 10, startMax: 0, conversionChance: 0 },
+  medium: { rulerMax: 18, lineMin: 4, lineMax: 12, startMax: 4, conversionChance: 0 },
+  hard: { rulerMax: 18, lineMin: 5, lineMax: 14, startMax: 4, conversionChance: 0.5 },
 };
 
 interface StoryTemplate {
@@ -462,6 +554,104 @@ const FLUENCY_STORIES: StoryTemplate[] = [
   },
 ];
 
+interface TellTimeStory {
+  setup: (time: ClockTime) => string;
+  question: string;
+}
+
+const TELL_TIME_STORIES: TellTimeStory[] = [
+  {
+    setup: () => "The Clock Tower clock shows the time the web lift leaves.",
+    question: "What time does the clock show?",
+  },
+  {
+    setup: () => "Eythen checks the tower clock before the rooftop rescue drill.",
+    question: "What time is shown on the clock?",
+  },
+  {
+    setup: () => "The city train leaves when the tower clock looks like this.",
+    question: "What time does the train leave?",
+  },
+  {
+    setup: () => "A web drone sends back a picture of the Clock Tower face.",
+    question: "Write the time shown on the clock.",
+  },
+];
+
+interface ElapsedStory {
+  setup: (start: ClockTime, end: ClockTime, minutes: number) => string;
+  question: string;
+}
+
+const ELAPSED_STORIES: ElapsedStory[] = [
+  {
+    setup: (start, end) =>
+      `The web lift leaves at ${formatClockTime(start)} and arrives at ${formatClockTime(end)}.`,
+    question: "How many minutes is the ride?",
+  },
+  {
+    setup: (start, end) =>
+      `Eythen starts a rescue drill at ${formatClockTime(start)} and finishes at ${formatClockTime(end)}.`,
+    question: "How many minutes long is the drill?",
+  },
+  {
+    setup: (start, end) =>
+      `A tower repair begins at ${formatClockTime(start)} and ends at ${formatClockTime(end)}.`,
+    question: "How many minutes does the repair take?",
+  },
+];
+
+interface FinishTimeStory {
+  setup: (start: ClockTime, minutes: number) => string;
+  question: string;
+}
+
+const FINISH_TIME_STORIES: FinishTimeStory[] = [
+  {
+    setup: (start, minutes) =>
+      `Eythen starts repairing the tower at ${formatClockTime(start)}. The repair takes ${minutes} minutes.`,
+    question: "What time does Eythen finish?",
+  },
+  {
+    setup: (start, minutes) =>
+      `A web drill begins at ${formatClockTime(start)} and lasts ${minutes} minutes.`,
+    question: "What time does the drill end?",
+  },
+];
+
+interface LengthStory {
+  setup: (lines: { label: string; start: number; end: number }[]) => string;
+  question: string;
+}
+
+const LENGTH_STORIES: LengthStory[] = [
+  {
+    setup: () => "Eythen measures a new web line on the ruler.",
+    question: "How many inches long is the web line?",
+  },
+  {
+    setup: () => "A safety rope lies across the ruler in the tower workshop.",
+    question: "How many inches long is the rope?",
+  },
+  {
+    setup: () => "The crew stretches a web strand along the ruler to check its length.",
+    question: "How many inches long is the strand?",
+  },
+];
+
+const COMPARE_LENGTH_STORIES: LengthStory[] = [
+  {
+    setup: () =>
+      "Two web lines, Line A and Line B, are measured on the same ruler.",
+    question: "How many inches longer is Line A than Line B?",
+  },
+  {
+    setup: () =>
+      "Line A and Line B are safety ropes laid along the ruler.",
+    question: "How much longer is Line A?",
+  },
+];
+
 function pick<T>(items: T[], random: () => number): T {
   return items[Math.floor(random() * items.length)];
 }
@@ -479,6 +669,20 @@ function mulberry32(seed: number): () => number {
 
 function randomInt(random: () => number, min: number, max: number): number {
   return min + Math.floor(random() * (max - min + 1));
+}
+
+function formatClockTime(time: ClockTime): string {
+  return `${time.hours}:${String(time.minutes).padStart(2, "0")}`;
+}
+
+function addClockMinutes(start: ClockTime, minutes: number): ClockTime {
+  const total = ((start.hours % 12) * 60 + start.minutes + minutes) % (12 * 60);
+  const hours = Math.floor(total / 60) % 12 || 12;
+  return { hours, minutes: total % 60 };
+}
+
+function nextHourLabel(hour: number): string {
+  return String(hour === 12 ? 1 : hour + 1);
 }
 
 function pluralGroupLabel(label: string): string {
@@ -2263,6 +2467,498 @@ function estimationChallenge(
   };
 }
 
+function tellTimeChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = CLOCK_DIFFICULTY_SETTINGS[difficulty];
+  const story = pick(TELL_TIME_STORIES, random);
+  const hours = randomInt(random, 1, 12);
+  const minutes = pick(settings.minuteChoices, random);
+  const time: ClockTime = { hours, minutes };
+  const nextHour = nextHourLabel(hours);
+  const minuteMark = minutes === 0 ? 12 : Math.floor(minutes / 5) || 12;
+  const minuteText =
+    minutes === 0
+      ? "The long minute hand points at 12, which means 0 minutes."
+      : minutes % 5 === 0
+        ? `The long minute hand points at ${minutes / 5 === 0 ? 12 : minutes / 5}. Counting by 5s gives ${minutes} minutes.`
+        : `The long minute hand is past the ${minuteMark} mark by ${minutes % 5} more minute marks. Counting by 5s and then counting on gives ${minutes} minutes.`;
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "tell-time",
+    standard: "3.SGMR.2",
+    story: story.setup(time),
+    question: story.question,
+    answer: time,
+    visual: {
+      type: "clock",
+      hours,
+      minutes,
+      unit: "clock",
+      label: "Clock Tower",
+    },
+    strategies: ["read-clock", "minute-count"],
+    explanationFrames: [
+      `The short hour hand is between ${hours} and ${nextHour}, so the hour is ${hours}.`,
+      minuteText,
+      `The time is ${formatClockTime(time)}.`,
+    ],
+    hint: `Start with the short hand for the hour. Then count the long hand around the clock by 5s until you reach ${minutes} minutes.`,
+    workedExample: `Hour: ${hours}. Minutes: ${minutes}. Time: ${formatClockTime(time)}.`,
+  };
+}
+
+function elapsedTimeChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = CLOCK_DIFFICULTY_SETTINGS[difficulty];
+  const startMinute = pick(settings.startMinuteChoices, random);
+  let duration = pick(settings.durations, random);
+
+  if (difficulty === "easy") {
+    // Keep the easy interval inside one hour so the count stays friendly.
+    const maxDuration = 55 - startMinute;
+    const fitting = settings.durations.filter((value) => value <= maxDuration);
+    duration = fitting.length > 0 ? pick(fitting, random) : 5;
+  }
+
+  const start: ClockTime = { hours: randomInt(random, 1, 12), minutes: startMinute };
+  const end = addClockMinutes(start, duration);
+  const crossesHour = end.hours !== start.hours || end.minutes < start.minutes;
+
+  if (settings.askFinishTime) {
+    const finishStory = pick(FINISH_TIME_STORIES, random);
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "elapsed-time",
+      standard: "3.SGMR.2",
+      story: finishStory.setup(start, duration),
+      question: finishStory.question,
+      answer: end,
+      visual: {
+        type: "clock-duration",
+        start,
+        minutes: duration,
+        unit: "minutes",
+        label: `${duration} minutes later`,
+      },
+      strategies: ["elapsed-time", "count-up"],
+      explanationFrames: [
+        `Start at ${formatClockTime(start)} on the clock.`,
+        `Count on ${duration} minutes. Jump to the next hour first, then count the rest.`,
+        `${formatClockTime(start)} plus ${duration} minutes is ${formatClockTime(end)}.`,
+      ],
+      hint: `Begin at ${formatClockTime(start)}. Count on ${duration} minutes, jumping to the next hour first.`,
+      workedExample: `${formatClockTime(start)} + ${duration} minutes = ${formatClockTime(end)}.`,
+    };
+  }
+
+  const story = pick(ELAPSED_STORIES, random);
+  const toNextHour = 60 - start.minutes;
+  const explanationFrames = crossesHour
+    ? [
+        `From ${formatClockTime(start)} to the next hour is ${toNextHour} minutes.`,
+        `Then count ${duration - toNextHour} more minutes to reach ${formatClockTime(end)}.`,
+        `${toNextHour} + ${duration - toNextHour} = ${duration} minutes.`,
+      ]
+    : [
+        `Both times are in the ${start.hours} hour.`,
+        `Count on from ${start.minutes} minutes to ${end.minutes} minutes.`,
+        `${end.minutes} − ${start.minutes} = ${duration} minutes.`,
+      ];
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "elapsed-time",
+    standard: "3.SGMR.2",
+    story: story.setup(start, end, duration),
+    question: story.question,
+    answer: duration,
+    visual: {
+      type: "clock-pair",
+      start,
+      end,
+      unit: "minutes",
+      startLabel: "Start",
+      endLabel: "Finish",
+    },
+    strategies: ["elapsed-time", "count-up"],
+    explanationFrames,
+    hint: crossesHour
+      ? `Count on from ${formatClockTime(start)}. Jump to the next hour first, then count the rest of the minutes.`
+      : `Both times are in the ${start.hours} hour. Subtract the start minutes from the finish minutes.`,
+    workedExample: crossesHour
+      ? `${toNextHour} + ${duration - toNextHour} = ${duration} minutes.`
+      : `${end.minutes} − ${start.minutes} = ${duration} minutes.`,
+  };
+}
+
+function lengthConversionChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const useYards = random() < 0.5;
+  const amount = randomInt(random, 2, 6);
+  const factor = useYards ? 3 : 12;
+  const bigUnit = useYards ? "yards" : "feet";
+  const smallUnit = useYards ? "feet" : "inches";
+  const answer = amount * factor;
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "measure-length",
+    standard: "3.SGMR.2",
+    story: `A rooftop safety rope is ${amount} ${bigUnit} long.`,
+    question: `How many ${smallUnit} long is the rope?`,
+    answer,
+    visual: {
+      type: "measure",
+      kind: "length",
+      primary: { amount, unit: bigUnit, label: "Safety rope" },
+      note: useYards ? "1 yard = 3 feet" : "1 foot = 12 inches",
+      unit: smallUnit,
+    },
+    strategies: ["unit-facts", "estimate-measure"],
+    explanationFrames: [
+      `One ${useYards ? "yard" : "foot"} is ${factor} ${smallUnit}.`,
+      `${amount} ${bigUnit} is ${amount} groups of ${factor} ${smallUnit}.`,
+      `${amount} × ${factor} = ${answer} ${smallUnit}.`,
+    ],
+    hint: `Each ${useYards ? "yard" : "foot"} has ${factor} ${smallUnit}. Multiply the number of ${bigUnit} by ${factor}.`,
+    workedExample: `${amount} × ${factor} = ${answer} ${smallUnit}.`,
+  };
+}
+
+function measureLengthChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  const settings = MEASURE_DIFFICULTY_SETTINGS[difficulty];
+
+  if (difficulty === "hard" && random() < settings.conversionChance) {
+    return lengthConversionChallenge(mission, random, difficulty, index);
+  }
+
+  if (difficulty === "hard") {
+    const longest = randomInt(random, 9, settings.rulerMax);
+    const shortest = randomInt(random, 3, longest - 2);
+    const answer = longest - shortest;
+    const story = pick(COMPARE_LENGTH_STORIES, random);
+    const lines = [
+      { label: "Line A", start: 0, end: longest },
+      { label: "Line B", start: 0, end: shortest },
+    ];
+
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "measure-length",
+      standard: "3.SGMR.2",
+      story: story.setup(lines),
+      question: story.question,
+      answer,
+      visual: {
+        type: "ruler",
+        scaleMax: settings.rulerMax,
+        unit: "inches",
+        lines,
+      },
+      strategies: ["ruler-measure", "estimate-measure"],
+      explanationFrames: [
+        `Line A ends at ${longest} inches.`,
+        `Line B ends at ${shortest} inches.`,
+        `${longest} − ${shortest} = ${answer} inches.`,
+      ],
+      hint: "Read the end of each line on the ruler, then subtract the shorter length from the longer one.",
+      workedExample: `${longest} − ${shortest} = ${answer} inches.`,
+    };
+  }
+
+  const start = randomInt(random, 0, settings.startMax);
+  const maxLength = Math.min(settings.lineMax, settings.rulerMax - start);
+  const minLength = Math.min(settings.lineMin, maxLength);
+  const length = randomInt(random, minLength, maxLength);
+  const end = start + length;
+  const story = pick(LENGTH_STORIES, random);
+  const lines = [{ label: "Web line", start, end }];
+
+  return {
+    id: challengeId(mission, difficulty, index),
+    missionId: mission.id,
+    difficulty,
+    skill: "measure-length",
+    standard: "3.SGMR.2",
+    story: story.setup(lines),
+    question: story.question,
+    answer: length,
+    visual: {
+      type: "ruler",
+      scaleMax: settings.rulerMax,
+      unit: "inches",
+      lines,
+    },
+    strategies: ["ruler-measure", "estimate-measure"],
+    explanationFrames: [
+      `The line starts at ${start} inches.`,
+      `The line ends at ${end} inches.`,
+      `Count the inches from ${start} to ${end}: ${end} − ${start} = ${length} inches.`,
+    ],
+    hint: `Line up the start of the line with the ruler, then count the inches to the other end. It starts at ${start} and ends at ${end}.`,
+    workedExample: `${end} − ${start} = ${length} inches.`,
+  };
+}
+
+function capacityMassChallenge(
+  mission: Mission,
+  random: () => number,
+  difficulty: ChallengeDifficulty,
+  index: number,
+): Challenge {
+  function build(
+    story: string,
+    question: string,
+    answer: number,
+    visual: Extract<VisualModel, { type: "measure" }>,
+    frames: string[],
+    hint: string,
+    workedExample: string,
+  ): Challenge {
+    return {
+      id: challengeId(mission, difficulty, index),
+      missionId: mission.id,
+      difficulty,
+      skill: "capacity-mass",
+      standard: "3.SGMR.2",
+      story,
+      question,
+      answer,
+      visual,
+      strategies: ["unit-facts", "estimate-measure"],
+      explanationFrames: frames,
+      hint,
+      workedExample,
+    };
+  }
+
+  if (difficulty === "easy") {
+    if (random() < 0.5) {
+      const total = randomInt(random, 5, 12);
+      const filled = randomInt(random, 1, total - 2);
+      const answer = total - filled;
+      return build(
+        `A rescue water tank holds ${total} gallons. It already has ${filled} gallons inside.`,
+        "How many more gallons are needed to fill the tank?",
+        answer,
+        {
+          type: "measure",
+          kind: "capacity",
+          primary: { amount: total, unit: "gallons", label: "Tank holds" },
+          secondary: { amount: filled, unit: "gallons", label: "Already inside" },
+          unit: "gallons",
+        },
+        [
+          `The full tank holds ${total} gallons.`,
+          `It already has ${filled} gallons.`,
+          `${total} − ${filled} = ${answer} gallons still needed.`,
+        ],
+        `Subtract the water already in the tank from the full amount: ${total} − ${filled}.`,
+        `${total} − ${filled} = ${answer} gallons.`,
+      );
+    }
+
+    const first = randomInt(random, 3, 9);
+    const added = randomInt(random, 1, 5);
+    const answer = first + added;
+    return build(
+      `A supply crate weighs ${first} pounds. A helper adds ${added} pounds of gear.`,
+      "What is the total weight of the crate now?",
+      answer,
+      {
+        type: "measure",
+        kind: "mass",
+        primary: { amount: first, unit: "pounds", label: "Crate" },
+        secondary: { amount: added, unit: "pounds", label: "Added gear" },
+        unit: "pounds",
+      },
+      [
+        `The crate starts at ${first} pounds.`,
+        `The helper adds ${added} pounds.`,
+        `${first} + ${added} = ${answer} pounds in all.`,
+      ],
+      `Add the crate's weight and the added gear: ${first} + ${added}.`,
+      `${first} + ${added} = ${answer} pounds.`,
+    );
+  }
+
+  if (difficulty === "medium") {
+    const variant = randomInt(random, 1, 3);
+    if (variant === 1) {
+      const gallons = randomInt(random, 2, 5);
+      const answer = gallons * 4;
+      return build(
+        `A large water barrel holds ${gallons} gallons.`,
+        "How many quarts is that?",
+        answer,
+        {
+          type: "measure",
+          kind: "capacity",
+          primary: { amount: gallons, unit: "gallons", label: "Water barrel" },
+          note: "1 gallon = 4 quarts",
+          unit: "quarts",
+        },
+        [
+          "One gallon is 4 quarts.",
+          `${gallons} gallons is ${gallons} groups of 4 quarts.`,
+          `${gallons} × 4 = ${answer} quarts.`,
+        ],
+        "Each gallon has 4 quarts. Multiply the number of gallons by 4.",
+        `${gallons} × 4 = ${answer} quarts.`,
+      );
+    }
+
+    if (variant === 2) {
+      const quarts = randomInt(random, 2, 6);
+      const answer = quarts * 2;
+      return build(
+        `A web-fluid jug holds ${quarts} quarts.`,
+        "How many pints is that?",
+        answer,
+        {
+          type: "measure",
+          kind: "capacity",
+          primary: { amount: quarts, unit: "quarts", label: "Web-fluid jug" },
+          note: "1 quart = 2 pints",
+          unit: "pints",
+        },
+        [
+          "One quart is 2 pints.",
+          `${quarts} quarts is ${quarts} groups of 2 pints.`,
+          `${quarts} × 2 = ${answer} pints.`,
+        ],
+        "Each quart has 2 pints. Multiply the number of quarts by 2.",
+        `${quarts} × 2 = ${answer} pints.`,
+      );
+    }
+
+    const gallons = randomInt(random, 1, 3);
+    const answer = gallons * 8;
+    return build(
+      `A rescue tank holds ${gallons} gallons.`,
+      "How many pints is that?",
+      answer,
+      {
+        type: "measure",
+        kind: "capacity",
+        primary: { amount: gallons, unit: "gallons", label: "Rescue tank" },
+        note: "1 gallon = 4 quarts, and 1 quart = 2 pints",
+        unit: "pints",
+      },
+      [
+        "One gallon is 4 quarts, and each quart is 2 pints.",
+        "So one gallon is 4 × 2 = 8 pints.",
+        `${gallons} × 8 = ${answer} pints.`,
+      ],
+      "Find how many pints are in one gallon first, then multiply by the number of gallons.",
+      `${gallons} × 8 = ${answer} pints.`,
+    );
+  }
+
+  const variant = randomInt(random, 1, 3);
+  if (variant === 1) {
+    const groups = randomInt(random, 3, 5);
+    const amount = randomInt(random, 2, 4);
+    const answer = groups * amount;
+    return build(
+      `Eythen loads ${groups} web canisters. Each canister holds ${amount} cups of web fluid.`,
+      "How many cups of web fluid are there in all?",
+      answer,
+      {
+        type: "measure",
+        kind: "capacity",
+        primary: { amount, unit: "cups", label: "Each canister", repeat: groups },
+        unit: "cups",
+      },
+      [
+        `There are ${groups} equal canisters.`,
+        `Each canister holds ${amount} cups.`,
+        `${groups} × ${amount} = ${answer} cups in all.`,
+      ],
+      `Multiply the number of canisters by the cups in each: ${groups} × ${amount}.`,
+      `${groups} × ${amount} = ${answer} cups.`,
+    );
+  }
+
+  if (variant === 2) {
+    const groups = randomInt(random, 3, 5);
+    const each = randomInt(random, 2, 5);
+    const total = groups * each;
+    return build(
+      `${groups} crates have a total weight of ${total} pounds. Each crate has the same weight.`,
+      "What is the weight of one crate?",
+      each,
+      {
+        type: "measure",
+        kind: "mass",
+        primary: { amount: total, unit: "pounds", label: "Total weight" },
+        secondary: { amount: groups, unit: "crates", label: "Equal crates" },
+        unit: "pounds",
+      },
+      [
+        `The total weight is ${total} pounds.`,
+        `Share the weight equally among ${groups} crates.`,
+        `${total} ÷ ${groups} = ${each} pounds for each crate.`,
+      ],
+      `Divide the total weight by the number of crates: ${total} ÷ ${groups}.`,
+      `${total} ÷ ${groups} = ${each} pounds.`,
+    );
+  }
+
+  const groups = randomInt(random, 2, 4);
+  const amount = randomInt(random, 2, 4);
+  const remaining = randomInt(random, 1, 4);
+  const total = groups * amount + remaining;
+  return build(
+    `A tower tank holds ${total} quarts. Eythen fills ${groups} jugs with ${amount} quarts each.`,
+    "How many quarts are left in the tank?",
+    remaining,
+    {
+      type: "measure",
+      kind: "capacity",
+      primary: { amount: total, unit: "quarts", label: "Tank" },
+      secondary: { amount: groups * amount, unit: "quarts", label: "Poured out" },
+      note: `${groups} jugs × ${amount} quarts`,
+      unit: "quarts",
+    },
+    [
+      `The jugs hold ${groups} × ${amount} = ${groups * amount} quarts.`,
+      `The tank started with ${total} quarts.`,
+      `${total} − ${groups * amount} = ${remaining} quarts left.`,
+    ],
+    `First find how many quarts are poured out, then subtract that from ${total}.`,
+    `${total} − ${groups * amount} = ${remaining} quarts.`,
+  );
+}
+
 function generateChallenge(
   mission: Mission,
   random: () => number,
@@ -2302,6 +2998,14 @@ function generateChallenge(
       return addSubtractChallenge(mission, random, difficulty, index);
     case "estimation":
       return estimationChallenge(mission, random, difficulty, index);
+    case "tell-time":
+      return tellTimeChallenge(mission, random, difficulty, index);
+    case "elapsed-time":
+      return elapsedTimeChallenge(mission, random, difficulty, index);
+    case "measure-length":
+      return measureLengthChallenge(mission, random, difficulty, index);
+    case "capacity-mass":
+      return capacityMassChallenge(mission, random, difficulty, index);
   }
 }
 
@@ -2344,6 +3048,23 @@ export function isCorrectAnswer(challenge: Challenge, rawValue: string): boolean
     return Number.parseInt(normalized, 10) === challenge.answer;
   }
 
+  if (isTimeAnswer(challenge.answer)) {
+    const match = rawValue.trim().match(/^(\d{1,2})\s*:\s*(\d{1,2})$/);
+    if (!match) {
+      return false;
+    }
+    const hours = Number.parseInt(match[1], 10);
+    const minutes = Number.parseInt(match[2], 10);
+    if (hours < 1 || hours > 12 || minutes < 0 || minutes > 59) {
+      return false;
+    }
+    const normalize = (value: number) => (value % 12 === 0 ? 12 : value % 12);
+    return (
+      normalize(hours) === normalize(challenge.answer.hours) &&
+      minutes === challenge.answer.minutes
+    );
+  }
+
   const match = rawValue.trim().match(/^(\d+)\s*\/\s*(\d+)$/);
   if (!match) {
     return false;
@@ -2355,6 +3076,15 @@ export function isCorrectAnswer(challenge: Challenge, rawValue: string): boolean
   }
   // Accept any fraction that names the same amount (for example 4/8 = 1/2).
   return numerator * challenge.answer.denominator === challenge.answer.numerator * denominator;
+}
+
+export function isTimeAnswer(answer: ChallengeAnswer): answer is ClockTime {
+  return (
+    typeof answer === "object" &&
+    answer !== null &&
+    "hours" in answer &&
+    "minutes" in answer
+  );
 }
 
 function factParts(challenge: Challenge): { a: number; b: number; product: number } {
@@ -2518,6 +3248,97 @@ function numberStrategyHint(strategy: StrategyId, challenge: Challenge): string 
   }
 }
 
+/**
+ * Strategy nudges for the Clock Tower time missions. Returning null lets the
+ * other hint helpers handle a visual they already know.
+ */
+function timeStrategyHint(strategy: StrategyId, challenge: Challenge): string | null {
+  const visual = challenge.visual;
+
+  switch (strategy) {
+    case "read-clock":
+      if (visual.type === "clock") {
+        return "The short hand shows the hour. The long hand shows the minutes — start at 12 and count each mark by 5s, then count on for the little marks between numbers.";
+      }
+      return null;
+    case "minute-count":
+      if (visual.type === "clock") {
+        return "Count the minute marks by 5s: 12 is 0, 1 is 5, 2 is 10, 3 is 15, and so on. Then count any extra minute marks one by one.";
+      }
+      return null;
+    case "elapsed-time":
+      if (visual.type === "clock-pair") {
+        const crosses =
+          visual.end.hours !== visual.start.hours ||
+          visual.end.minutes < visual.start.minutes;
+        return crosses
+          ? `Start at ${formatClockTime(visual.start)}. Count to the next hour first, then count the rest of the minutes to ${formatClockTime(visual.end)}.`
+          : `Both clocks are in the ${visual.start.hours} hour. Subtract the start minutes from the finish minutes: ${visual.end.minutes} − ${visual.start.minutes}.`;
+      }
+      if (visual.type === "clock-duration") {
+        return `Start at ${formatClockTime(visual.start)}. Count on ${visual.minutes} minutes. Jump to the next hour first if you need to.`;
+      }
+      return null;
+    case "count-up":
+      if (visual.type === "clock-pair") {
+        return `Count up from ${formatClockTime(visual.start)} to ${formatClockTime(visual.end)}. You can jump to the next hour, then keep counting.`;
+      }
+      if (visual.type === "clock-duration") {
+        return `Count up from ${formatClockTime(visual.start)} by ${visual.minutes} minutes to find the finish time.`;
+      }
+      return null;
+    default:
+      return null;
+  }
+}
+
+/** Strategy nudges for the Clock Tower measurement missions. */
+function measurementStrategyHint(
+  strategy: StrategyId,
+  challenge: Challenge,
+): string | null {
+  const visual = challenge.visual;
+
+  switch (strategy) {
+    case "ruler-measure":
+      if (visual.type === "ruler") {
+        if (visual.lines.length > 1) {
+          return "Read where each line ends on the ruler. Then subtract the shorter length from the longer length.";
+        }
+        const line = visual.lines[0];
+        return `The line starts at ${line.start} inches and ends at ${line.end} inches. Count the inch marks between them, or subtract ${line.end} − ${line.start}.`;
+      }
+      return null;
+    case "estimate-measure":
+      if (visual.type === "ruler") {
+        return "An inch is about the width of a paperclip. Use the ruler marks to check the exact length instead of guessing.";
+      }
+      if (visual.type === "measure") {
+        if (visual.kind === "length") {
+          return "A foot is about the length of a ruler, and a yard is about the width of a door. Use the unit fact to convert.";
+        }
+        if (visual.kind === "capacity") {
+          return "A cup is about a small glass, a quart is about a big bottle, and a gallon is about a milk jug. Check which unit fits the story.";
+        }
+        return "A pound is about the weight of a loaf of bread. Check whether the story is combining or sharing weight.";
+      }
+      return null;
+    case "unit-facts":
+      if (visual.type === "measure") {
+        if (visual.kind === "capacity") {
+          return "Unit facts: 1 gallon = 4 quarts, 1 quart = 2 pints, and 1 pint = 2 cups.";
+        }
+        if (visual.kind === "mass") {
+          return "This problem uses pounds. Combine equal groups to multiply, or share a total equally to divide.";
+        }
+        return "Unit facts: 1 foot = 12 inches and 1 yard = 3 feet.";
+      }
+      return null;
+    default:
+      return null;
+  }
+}
+
 /** A short nudge that guides thinking without giving away the final answer. */
 export function getStrategyHint(strategy: StrategyId, challenge: Challenge): string {
   switch (strategy) {
@@ -2529,6 +3350,16 @@ export function getStrategyHint(strategy: StrategyId, challenge: Challenge): str
       return fractionStrategyHint(strategy, challenge);
     default:
       break;
+  }
+
+  const timeHint = timeStrategyHint(strategy, challenge);
+  if (timeHint) {
+    return timeHint;
+  }
+
+  const measurementHint = measurementStrategyHint(strategy, challenge);
+  if (measurementHint) {
+    return measurementHint;
   }
 
   const numberHint = numberStrategyHint(strategy, challenge);

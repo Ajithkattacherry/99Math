@@ -382,6 +382,158 @@ function EstimateTable({
   );
 }
 
+function clockTimeLabel(hours: number, minutes: number): string {
+  return `${hours}:${String(minutes).padStart(2, "0")}`;
+}
+
+function AnalogClock({
+  hours,
+  minutes,
+  label,
+}: {
+  hours: number;
+  minutes: number;
+  label?: string;
+}) {
+  const minuteAngle = minutes * 6;
+  const hourAngle = (hours % 12) * 30 + minutes * 0.5;
+
+  return (
+    <div className="clock-wrap">
+      <div
+        className="clock-face"
+        role="img"
+        aria-label={`Clock showing ${clockTimeLabel(hours, minutes)}`}
+      >
+        {Array.from({ length: 12 }, (_, index) => {
+          const number = index === 0 ? 12 : index;
+          const angle = (index * 30 - 90) * (Math.PI / 180);
+          return (
+            <span
+              key={number}
+              className="clock-number"
+              style={{
+                left: `${50 + 40 * Math.cos(angle)}%`,
+                top: `${50 + 40 * Math.sin(angle)}%`,
+              }}
+            >
+              {number}
+            </span>
+          );
+        })}
+        {Array.from({ length: 60 }, (_, index) => (
+          <span
+            key={`tick-${index}`}
+            className={`clock-tick ${index % 5 === 0 ? "major" : ""}`}
+            style={{ transform: `rotate(${index * 6}deg)` }}
+          />
+        ))}
+        <span
+          className="clock-hand hour"
+          style={{ transform: `rotate(${hourAngle}deg)` }}
+        />
+        <span
+          className="clock-hand minute"
+          style={{ transform: `rotate(${minuteAngle}deg)` }}
+        />
+        <span className="clock-center" />
+      </div>
+      {label ? <span className="clock-label">{label}</span> : null}
+    </div>
+  );
+}
+
+function RulerModel({
+  scaleMax,
+  lines,
+}: {
+  scaleMax: number;
+  lines: { label: string; start: number; end: number }[];
+}) {
+  return (
+    <div className="ruler-wrap">
+      {lines.map((line) => (
+        <div className="ruler-row" key={line.label}>
+          <span className="ruler-label">{line.label}</span>
+          <div
+            className="ruler"
+            role="img"
+            aria-label={`${line.label} starts at ${line.start} inches and ends at ${line.end} inches`}
+          >
+            <span
+              className="ruler-bar"
+              aria-hidden="true"
+              style={{
+                left: `${(line.start / scaleMax) * 100}%`,
+                width: `${((line.end - line.start) / scaleMax) * 100}%`,
+              }}
+            />
+            {Array.from({ length: scaleMax + 1 }, (_, index) => (
+              <span
+                key={index}
+                className={`ruler-tick ${index === 0 ? "edge-start" : ""} ${
+                  index === scaleMax ? "edge-end" : ""
+                }`}
+                style={{ left: `${(index / scaleMax) * 100}%` }}
+              >
+                {index}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MeasureModel({
+  kind,
+  primary,
+  secondary,
+  note,
+}: {
+  kind: "capacity" | "mass" | "length";
+  primary: { amount: number; unit: string; label: string; repeat?: number };
+  secondary?: { amount: number; unit: string; label: string };
+  note?: string;
+}) {
+  const icon = kind === "capacity" ? "🛢️" : kind === "mass" ? "⚖️" : "📏";
+  const repeat = Math.max(1, Math.min(primary.repeat ?? 1, 5));
+
+  return (
+    <div className="measure-wrap">
+      <div className="measure-grid">
+        {Array.from({ length: repeat }, (_, index) => (
+          <div className="measure-card" key={`primary-${index}`}>
+            <span className="measure-icon" aria-hidden="true">
+              {icon}
+            </span>
+            <span className="measure-amount">
+              {primary.amount} {primary.unit}
+            </span>
+            <span className="measure-label">
+              {repeat > 1 ? `${primary.label} ${index + 1}` : primary.label}
+            </span>
+          </div>
+        ))}
+        {secondary ? (
+          <div className="measure-card secondary">
+            <span className="measure-icon" aria-hidden="true">
+              {kind === "mass" ? "📦" : icon}
+            </span>
+            <span className="measure-amount">
+              {secondary.amount} {secondary.unit}
+            </span>
+            <span className="measure-label">{secondary.label}</span>
+          </div>
+        ) : null}
+      </div>
+      {note ? <p className="model-note">{note}</p> : null}
+    </div>
+  );
+}
+
+
 
 export default function VisualModel({ challenge, strategy }: VisualModelProps) {
   const visual = challenge.visual;
@@ -816,6 +968,118 @@ export default function VisualModel({ challenge, strategy }: VisualModelProps) {
         {strategy === "round-to-estimate" ? (
           <p className="model-note">
             Compute with the friendly numbers to estimate the real answer.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "clock") {
+    return (
+      <div className="model model-clock">
+        <AnalogClock
+          hours={visual.hours}
+          minutes={visual.minutes}
+          label={visual.label}
+        />
+        {strategy === "read-clock" ? (
+          <p className="model-note">
+            Short hand: hour. Long hand: minutes. Count each number by 5s.
+          </p>
+        ) : null}
+        {strategy === "minute-count" ? (
+          <p className="model-note">
+            Count the minute marks by 5s around the clock, then count any extra
+            marks one by one.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "clock-pair") {
+    return (
+      <div className="model model-clock">
+        <div className="clock-pair">
+          <AnalogClock
+            hours={visual.start.hours}
+            minutes={visual.start.minutes}
+            label={visual.startLabel}
+          />
+          <span className="clock-arrow" aria-hidden="true">
+            →
+          </span>
+          <AnalogClock
+            hours={visual.end.hours}
+            minutes={visual.end.minutes}
+            label={visual.endLabel}
+          />
+        </div>
+        {strategy === "elapsed-time" || strategy === "count-up" ? (
+          <p className="model-note">
+            Count on from the start clock to the finish clock.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "clock-duration") {
+    return (
+      <div className="model model-clock">
+        <div className="clock-pair">
+          <AnalogClock
+            hours={visual.start.hours}
+            minutes={visual.start.minutes}
+            label="Start"
+          />
+          <span className="clock-duration-chip">+ {visual.minutes} min</span>
+        </div>
+        {strategy === "elapsed-time" || strategy === "count-up" ? (
+          <p className="model-note">
+            Count on {visual.minutes} minutes from the start time.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "ruler") {
+    return (
+      <div className="model model-ruler">
+        <RulerModel scaleMax={visual.scaleMax} lines={visual.lines} />
+        {strategy === "ruler-measure" ? (
+          <p className="model-note">
+            Line up the start, then count the inch marks to the other end.
+          </p>
+        ) : null}
+        {strategy === "estimate-measure" ? (
+          <p className="model-note">
+            An inch is about the width of a paperclip. Check the marks for the
+            exact length.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (visual.type === "measure") {
+    return (
+      <div className="model model-measure">
+        <MeasureModel
+          kind={visual.kind}
+          primary={visual.primary}
+          secondary={visual.secondary}
+          note={visual.note}
+        />
+        {strategy === "unit-facts" ? (
+          <p className="model-note">
+            Use the unit facts to change units or compare amounts.
+          </p>
+        ) : null}
+        {strategy === "estimate-measure" ? (
+          <p className="model-note">
+            Compare each amount with a benchmark you know.
           </p>
         ) : null}
       </div>

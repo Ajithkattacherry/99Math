@@ -360,7 +360,7 @@ function hasAllTiersComplete(missionProgress: MissionProgress, mission: Mission)
 function migrateProgressState(state: ProgressState): ProgressState {
   // Migration: Ensure mission completion gating matches new all-tier rules.
   // Previously, completing any single tier (6/6) marked the mission as completed.
-  // Now, all three tiers (Easy/Medium/Hard, 6/6 each = 18 total) must be complete.
+  // Now, all three tiers (Beginner/Champion/Legend, 6/6 each = 18 total) must be complete.
   const migrated: ProgressState = { ...state };
   const missionIds = Object.keys(state.missions);
 
